@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 260" fill="none">
+  <defs>
+    <linearGradient id="heroBg" x1="0" y1="0" x2="960" y2="260" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="55%" stop-color="#1E1B4B"/>
+      <stop offset="100%" stop-color="#0C4A6E"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="160" y1="130" x2="800" y2="130" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#818CF8"/>
+      <stop offset="50%" stop-color="#C084FC"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+    <radialGradient id="glow1" cx="25%" cy="30%" r="45%">
+      <stop offset="0%" stop-color="#6366F1" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#6366F1" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx="80%" cy="75%" r="45%">
+      <stop offset="0%" stop-color="#0EA5E9" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#0EA5E9" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="960" height="260" rx="20" fill="url(#heroBg)"/>
+  <rect width="960" height="260" rx="20" fill="url(#glow1)"/>
+  <rect width="960" height="260" rx="20" fill="url(#glow2)"/>
+  <rect x="1" y="1" width="958" height="258" rx="19" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="2"/>
+
+  <!-- Left pill: External Agents -->
+  <rect x="48" y="64" width="220" height="132" rx="16" fill="#FFFFFF" fill-opacity="0.06" stroke="#818CF8" stroke-opacity="0.45"/>
+  <text x="158" y="102" text-anchor="middle" fill="#E0E7FF" font-family="Segoe UI, system-ui, sans-serif" font-size="16" font-weight="700">External AI Agents</text>
+  <text x="158" y="128" text-anchor="middle" fill="#A5B4FC" font-family="Segoe UI, system-ui, sans-serif" font-size="13">Google Antigravity</text>
+  <text x="158" y="148" text-anchor="middle" fill="#A5B4FC" font-family="Segoe UI, system-ui, sans-serif" font-size="13">Claude Code · Codex</text>
+  <text x="158" y="168" text-anchor="middle" fill="#A5B4FC" font-family="Segoe UI, system-ui, sans-serif" font-size="13">Cursor · Local Scripts</text>
+
+  <!-- Right pill: DeepSeek Harness -->
+  <rect x="692" y="64" width="220" height="132" rx="16" fill="#FFFFFF" fill-opacity="0.06" stroke="#38BDF8" stroke-opacity="0.45"/>
+  <text x="802" y="102" text-anchor="middle" fill="#E0F2FE" font-family="Segoe UI, system-ui, sans-serif" font-size="16" font-weight="700">DeepSeek Harness</text>
+  <text x="802" y="128" text-anchor="middle" fill="#7DD3FC" font-family="Segoe UI, system-ui, sans-serif" font-size="13">DSH Desktop / Web 0.3+</text>
+  <text x="802" y="148" text-anchor="middle" fill="#7DD3FC" font-family="Segoe UI, system-ui, sans-serif" font-size="13">Live &amp; Offline Sessions</text>
+  <text x="802" y="168" text-anchor="middle" fill="#7DD3FC" font-family="Segoe UI, system-ui, sans-serif" font-size="13">Authentic Relay Cards</text>
+
+  <!-- Center Bridge Title & Arrows -->
+  <path d="M276 112 H684" stroke="url(#accent)" stroke-width="3" stroke-dasharray="6 6"/>
+  <path d="M674 105 L686 112 L674 119" stroke="#38BDF8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M286 148 H684" stroke="url(#accent)" stroke-width="3" stroke-dasharray="6 6"/>
+  <path d="M288 141 L276 148 L288 155" stroke="#818CF8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <rect x="332" y="76" width="296" height="108" rx="18" fill="#0F172A" fill-opacity="0.92" stroke="url(#accent)" stroke-width="2"/>
+  <text x="480" y="114" text-anchor="middle" fill="#FFFFFF" font-family="Segoe UI, system-ui, sans-serif" font-size="22" font-weight="800">dsh-antigravity-bridge</text>
+  <text x="480" y="142" text-anchor="middle" fill="#CBD5E1" font-family="Segoe UI, system-ui, sans-serif" font-size="13">Zero Dependencies · Zero Open Ports</text>
+  <text x="480" y="164" text-anchor="middle" fill="#94A3B8" font-family="Segoe UI, system-ui, sans-serif" font-size="12">Atomic Local Mailbox · Sandbox-Friendly</text>
+</svg>

@@ -34,6 +34,7 @@
     "./client": {
       "default": "./lib/client.js"
     },
+    "./icon": "./icon.svg",
     "./package.json": "./package.json"
   },
   "scripts": {
@@ -42,9 +43,13 @@
   "files": [
     "lib",
     "scripts",
+    "docs",
+    "icon.svg",
     "cordis.patch.yml",
     "README.md",
+    "README.en.md",
     "AGENT_SKILL.md",
+    "CHANGELOG.md",
     "LICENSE"
   ],
   "dsh": {
