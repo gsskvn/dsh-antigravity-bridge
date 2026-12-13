@@ -1,28 +1,13 @@
-<div align="center">
+![dsh-antigravity-bridge banner](https://raw.githubusercontent.com/gsskvn/dsh-antigravity-bridge/main/docs/assets/banner.svg)
 
-<img src="./docs/assets/banner.svg" alt="dsh-antigravity-bridge banner" width="100%" />
+# dsh-antigravity-bridge
 
-<h1>dsh-antigravity-bridge</h1>
+[简体中文](./README.md) · **English**
 
-<p>
-  <strong>Zero Dependencies · Zero Prerequisite Plugins · Zero Open Ports</strong><br />
-  Connect external AI agents (<strong>Google Antigravity, Claude Code, Codex, Cursor</strong>, or local scripts) directly to live <strong>DeepSeek Harness (DSH)</strong> sessions.
-</p>
+[![Release](https://img.shields.io/github/v/release/gsskvn/dsh-antigravity-bridge?color=6366f1&label=Release)](https://github.com/gsskvn/dsh-antigravity-bridge/releases/latest) [![Tests](https://github.com/gsskvn/dsh-antigravity-bridge/actions/workflows/test.yml/badge.svg)](https://github.com/gsskvn/dsh-antigravity-bridge/actions/workflows/test.yml) ![DSH Version](https://img.shields.io/badge/DSH-%3E%3D0.3.0--rc.1-0ea5e9) ![Node.js](https://img.shields.io/badge/Node.js-%3E%3D18-22c55e) ![Zero Dependencies](https://img.shields.io/badge/Dependencies-0-10b981) [![MIT License](https://img.shields.io/badge/License-MIT-blue)](./LICENSE)
 
-<p>
-  <a href="https://github.com/gsskvn/dsh-antigravity-bridge/releases/latest"><img src="https://img.shields.io/github/v/release/gsskvn/dsh-antigravity-bridge?color=6366f1&label=Release" alt="Release" /></a>
-  <a href="https://github.com/gsskvn/dsh-antigravity-bridge/actions/workflows/test.yml"><img src="https://github.com/gsskvn/dsh-antigravity-bridge/actions/workflows/test.yml/badge.svg" alt="Tests" /></a>
-  <img src="https://img.shields.io/badge/DSH-%3E%3D0.3.0--rc.1-0ea5e9" alt="DSH Version" />
-  <img src="https://img.shields.io/badge/Node.js-%3E%3D18-22c55e" alt="Node.js" />
-  <img src="https://img.shields.io/badge/Dependencies-0-10b981" alt="Zero Dependencies" />
-  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue" alt="MIT License" /></a>
-</p>
-
-<p>
-  <a href="./README.md">简体中文</a> · <strong>English</strong>
-</p>
-
-</div>
+> **Zero Dependencies · Zero Prerequisite Plugins · Zero Open Ports**  
+> Connect external AI agents (**Google Antigravity, Claude Code, Codex, Cursor**, or local scripts) directly to live **DeepSeek Harness (DSH)** sessions.
 
 ---
 
@@ -30,15 +15,25 @@
 
 **`dsh-antigravity-bridge`** is a lightweight, zero-dependency plugin for **DeepSeek Harness (DSH 0.3+)** that lets external AI agents communicate directly with your running DSH Desktop / Web sessions:
 
-- **Zero prerequisite plugins** — does not require `dsh-agent-message`, `@muou000/dsh-antigravity`, or any third-party npm packages.
-- **Zero open network ports** — uses an atomic local file mailbox (`inbox/` + `outbox/`), avoiding firewall prompts, port conflicts, and localhost SSRF/CORS risks.
+- **Zero prerequisite plugins** — does not require any third-party plugins or npm packages; uses only Node.js built-ins and official DSH services.
+- **Zero open network ports** — uses an atomic local file mailbox (`inbox/` + `outbox/`), avoiding firewall prompts, port conflicts, and localhost HTTP exposure.
 - **Authentic external agent identity** — persists messages with `source.kind = "dsh-antigravity-bridge"` and `form = "relay"` (never spoofing human `user` input), rendered in DSH UI as a styled **`🔗 来自 <App> · <Sender>:`** card.
 - **Online delivery & offline session resume** — delivers immediately to active agents or resumes offline sessions via DSH's public `sessionController.resolveAgent()`, then waits for `turn/end` and returns the full assistant reply automatically.
 - **Sandbox-friendly** — configure `bridge.local.json` or `DSH_ANTIGRAVITY_BRIDGE_DIR` inside your agent's workspace so sandboxed agents can talk to DSH without privilege escalation.
 
-<div align="center">
-  <img src="./docs/assets/card-preview.svg" alt="DSH External Agent Relay Card Preview" width="88%" />
-</div>
+![DSH External Agent Relay Card Preview](https://raw.githubusercontent.com/gsskvn/dsh-antigravity-bridge/main/docs/assets/card-preview.svg)
+
+---
+
+## Ecosystem Fit
+
+Different communication tools in the DSH ecosystem complement each other:
+
+| Scenario | Recommended Tool | Notes |
+|---|---|---|
+| **Session-to-session messaging inside DSH** | Built-in `session_send_message` or `dsh-agent-message` | Purpose-built for in-process DSH sessions with native `@session` navigation and delivery receipts |
+| **One-shot automation / CI scripts** | `dsh --profile headless` / `sdk` / `acp` | Lightweight non-UI runners for batch tasks and SDK integrations |
+| **External AI apps ↔ live DSH Desktop / Web sessions** | **`dsh-antigravity-bridge` (this plugin)** | Cross-app bridge letting Antigravity, Claude Code, Codex, or Cursor message running DSH sessions and receive replies |
 
 ---
 
