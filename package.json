@@ -1,0 +1,67 @@
+{
+  "name": "dsh-antigravity-bridge",
+  "version": "1.0.0",
+  "description": "Zero-dependency local bridge plugin connecting external AI agents (Google Antigravity, Claude Code, Codex, Cursor, etc.) to DeepSeek Harness (DSH) live sessions.",
+  "keywords": [
+    "deepseek",
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "antigravity",
+    "gemini",
+    "claude-code",
+    "codex",
+    "agent-bridge",
+    "multi-agent"
+  ],
+  "homepage": "https://github.com/gsskvn/dsh-antigravity-bridge#readme",
+  "bugs": {
+    "url": "https://github.com/gsskvn/dsh-antigravity-bridge/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gsskvn/dsh-antigravity-bridge.git"
+  },
+  "type": "module",
+  "main": "./lib/index.js",
+  "bin": {
+    "dsh-bridge": "./scripts/send.mjs"
+  },
+  "exports": {
+    ".": {
+      "default": "./lib/index.js"
+    },
+    "./client": {
+      "default": "./lib/client.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "files": [
+    "lib",
+    "scripts",
+    "cordis.patch.yml",
+    "README.md",
+    "AGENT_SKILL.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": []
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "^4.2.0"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "dsh": ">=0.3.0-rc.1 <0.4.0"
+  },
+  "license": "MIT"
+}

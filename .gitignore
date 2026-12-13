@@ -1,0 +1,7 @@
+node_modules/
+mailbox/
+bridge.local.json
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
