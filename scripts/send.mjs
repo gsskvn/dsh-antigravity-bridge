@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url'
 
 const PLUGIN_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const LOCAL_CONFIG_PATH = path.join(PLUGIN_ROOT, 'bridge.local.json')
+const DEFAULT_TIMEOUT_MS = 300_000
 
 function readLocalConfig() {
   try {
@@ -33,7 +34,8 @@ function parseArgs(argv) {
       arg === '--from' ||
       arg === '--mode' ||
       arg === '--timeout' ||
-      arg === '--limit'
+      arg === '--limit' ||
+      arg === '--message-id'
     ) {
       flags[arg.slice(2)] = argv[++i]
     } else {
@@ -61,21 +63,23 @@ function printHelp() {
   console.log(`Usage: node scripts/send.mjs <command> [options]
 
 Commands:
-  status                        Read bridge status.json
-  ping                          Check live connectivity with DSH Desktop/Web
-  list                          List active (non-archived, non-subagent) DSH sessions
-  recent <sessionId>            Read recent messages from a session
-  send <sessionId> <message>    Deliver a relay message and wait for the reply
+  status                            Read bridge status.json
+  ping                              Check live connectivity with DSH Desktop/Web
+  list                              List active (non-archived, non-subagent) DSH sessions
+  recent <sessionId>                Read recent messages from a session
+  send <sessionId> <message>        Deliver a relay message and wait for the reply
+  wait <sessionId> <turn>           Wait for an in-progress turn to finish and return its full reply
 
 Options:
-  --sender <name>               Sender display name (env: DSH_BRIDGE_SENDER)
-  --from <app>                  Sender app label (env: DSH_BRIDGE_FROM, default: Google Antigravity)
-  --mode <followup|inject|steer> Delivery mode (default: followup)
-  --no-wait                     Return immediately after enqueueing without waiting for reply
-  --timeout <ms>                Wait timeout in milliseconds (default: 120000)
-  --limit <n>                   Message count for "recent" (default: 10, max: 50)
-  --dir <path>                  Override mailbox directory (env: DSH_ANTIGRAVITY_BRIDGE_DIR)
-  -h, --help                    Show this help`)
+  --sender <name>                   Sender display name (env: DSH_BRIDGE_SENDER)
+  --from <app>                      Sender app label (env: DSH_BRIDGE_FROM, default: Google Antigravity)
+  --mode <followup|inject|steer>    Delivery mode (default: followup)
+  --no-wait                         Return immediately after enqueueing without waiting for reply
+  --message-id <id>                 Wait by messageId (useful for "wait" when turn was still queued)
+  --timeout <ms>                    Wait timeout in milliseconds (default: 300000)
+  --limit <n>                       Message count for "recent" (default: 10, max: 50)
+  --dir <path>                      Override mailbox directory (env: DSH_ANTIGRAVITY_BRIDGE_DIR)
+  -h, --help                        Show this help`)
 }
 
 function sleep(ms) {
@@ -167,7 +171,8 @@ if (cmd === 'send') {
     console.error('Usage: node scripts/send.mjs send <sessionId> <message> [options]')
     process.exit(1)
   }
-  const timeoutMs = flags.timeout ? Number(flags.timeout) : 120000
+  const parsedTimeout = flags.timeout ? Number(flags.timeout) : DEFAULT_TIMEOUT_MS
+  const timeoutMs = Number.isFinite(parsedTimeout) && parsedTimeout > 0 ? parsedTimeout : DEFAULT_TIMEOUT_MS
   const waitForReply = flags.waitForReply !== false
   const senderName =
     flags.sender || process.env.DSH_BRIDGE_SENDER || localConfig.senderName || 'Antigravity Agent'
@@ -188,6 +193,35 @@ if (cmd === 'send') {
     },
     waitForReply ? timeoutMs + 10000 : 15000,
   )
+  console.log(JSON.stringify(res, null, 2))
+  process.exit(res.ok ? 0 : 1)
+}
+
+if (cmd === 'wait') {
+  const sessionId = rest[0]
+  const turnArg = rest[1]
+  const messageId = flags['message-id'] ? String(flags['message-id']).trim() : ''
+  if (!sessionId || (!turnArg && !messageId)) {
+    console.error(
+      'Usage: node scripts/send.mjs wait <sessionId> <turn> [--timeout 300000]\n' +
+        '   or: node scripts/send.mjs wait <sessionId> --message-id <messageId> [--timeout 300000]',
+    )
+    process.exit(1)
+  }
+  const parsedTimeout = flags.timeout ? Number(flags.timeout) : DEFAULT_TIMEOUT_MS
+  const timeoutMs = Number.isFinite(parsedTimeout) && parsedTimeout > 0 ? parsedTimeout : DEFAULT_TIMEOUT_MS
+  const payload = { action: 'wait_turn', sessionId, timeoutMs }
+  if (turnArg !== undefined && turnArg !== '') {
+    const parsedTurn = Number(turnArg)
+    if (!Number.isSafeInteger(parsedTurn) || parsedTurn < 0) {
+      console.error('Invalid turn number:', turnArg)
+      process.exit(1)
+    }
+    payload.turn = parsedTurn
+  }
+  if (messageId) payload.messageId = messageId
+
+  const res = await rpc(payload, timeoutMs + 10000)
   console.log(JSON.stringify(res, null, 2))
   process.exit(res.ok ? 0 : 1)
 }

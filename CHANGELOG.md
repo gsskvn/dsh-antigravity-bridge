@@ -2,6 +2,16 @@
 
 All notable changes to `dsh-antigravity-bridge` are documented in this file.
 
+## [1.1.0] - 2026-12-14
+
+### Added
+- **`wait` CLI subcommand & `wait_turn` mailbox action**: Seamlessly continue waiting for an in-progress turn after a timeout (`node scripts/send.mjs wait <sessionId> <turn>` or `--message-id <messageId>`), with incremental sequence polling for long sessions and instant return if the turn already finished (online or offline).
+- **Partial reply preservation on timeout**: When `send_message` or `wait_turn` times out mid-turn, any intermediate `assistant/message` text already emitted in that turn is returned alongside `completed: false` and `partial: true`.
+
+### Changed
+- Increased default wait timeout in both Host (`lib/index.js`) and CLI (`scripts/send.mjs`) from `120000` ms (2 min) to `300000` ms (5 min) for better support of tool-heavy turns on long sessions.
+- Updated `AGENT_SKILL.md`, `README.md`, `README.en.md`, and automated tests (`test/bridge.test.mjs`).
+
 ## [1.0.1] - 2026-12-14
 
 ### Fixed

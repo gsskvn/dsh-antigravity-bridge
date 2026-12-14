@@ -390,3 +390,164 @@ test('client.js renders sender badge and full message body for DSH 0.3 turn-trig
   assert.equal(pre.style.display, '')
   assert.equal(contentDiv.querySelector('[data-ag-bridge-wrap]'), null)
 })
+
+test('timeout returns partial assistant text and wait_turn resumes by turn or messageId (plus CLI wait)', async () => {
+  const { execFile } = await import('node:child_process')
+  const { promisify } = await import('node:util')
+  const execFileAsync = promisify(execFile)
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-bridge-wait-test-'))
+  const events = []
+  const cleanups = []
+  const liveAgents = new Map()
+
+  const slowAgent = {
+    id: 'session-slow',
+    status: 'idle',
+    session: {
+      header: { id: 'session-slow', cwd: '/workspace' },
+      get seq() {
+        return events.length
+      },
+      async readEvents(fromSeq = 0) {
+        return events.slice(fromSeq)
+      },
+    },
+    followup(message) {
+      const turn = 7
+      events.push({ type: 'turn/start', seq: events.length, data: { turn } })
+      events.push({ type: 'user/message', seq: events.length, data: message })
+      events.push({
+        type: 'assistant/message',
+        seq: events.length,
+        data: {
+          turn,
+          message: { role: 'assistant', content: [{ type: 'text', text: 'Step 1: checking files...' }] },
+        },
+      })
+      // Finish the turn AFTER the first send times out
+      setTimeout(() => {
+        events.push({
+          type: 'assistant/message',
+          seq: events.length,
+          data: {
+            turn,
+            message: { role: 'assistant', content: [{ type: 'text', text: 'Step 2: all checks complete!' }] },
+          },
+        })
+        events.push({ type: 'turn/end', seq: events.length, data: { turn, reason: { kind: 'completed' } } })
+      }, 950)
+    },
+  }
+  liveAgents.set('session-slow', slowAgent)
+
+  const offlineEvents = [
+    { type: 'turn/start', seq: 0, data: { turn: 3 } },
+    {
+      type: 'assistant/message',
+      seq: 1,
+      data: { turn: 3, message: { role: 'assistant', content: [{ type: 'text', text: 'Done before offline.' }] } },
+    },
+    { type: 'turn/end', seq: 2, data: { turn: 3, reason: { kind: 'completed' } } },
+  ]
+
+  const ctx = {
+    agents: {
+      get: (id) => liveAgents.get(id),
+      list: () => [...liveAgents.values()],
+    },
+    sessionQuery: {
+      async listSessions() {
+        return [{ header: { id: 'session-slow', cwd: '/workspace' } }]
+      },
+      async readTitleSnapshots() {
+        return []
+      },
+      async readSession(id) {
+        if (id === 'session-offline-done') return { events: offlineEvents }
+        return { events: [] }
+      },
+    },
+    get: () => ({ archivedSessionIds: ['session-archived'] }),
+    effect(fn) {
+      const dispose = fn()
+      if (typeof dispose === 'function') cleanups.push(dispose)
+    },
+    dispose() {
+      for (const fn of cleanups) fn()
+    },
+  }
+
+  const inbox = path.join(tmpRoot, 'inbox')
+  const outbox = path.join(tmpRoot, 'outbox')
+  const sendReq = async (id, body) => {
+    fs.writeFileSync(path.join(inbox, id + '.json'), JSON.stringify({ id, ...body }), 'utf8')
+    return waitForFile(path.join(outbox, id + '.json'), 8000)
+  }
+
+  apply(ctx, { mailboxDir: tmpRoot })
+  try {
+    // 1. Short timeout on send_message returns partial text + matched turn
+    const timedOut = await sendReq('w1', {
+      action: 'send_message',
+      sessionId: 'session-slow',
+      text: 'Run slow check',
+      timeoutMs: 550,
+    })
+    assert.equal(timedOut.ok, true)
+    assert.equal(timedOut.completed, false)
+    assert.equal(timedOut.turn, 7)
+    assert.deepEqual(timedOut.turnReason, { kind: 'timeout' })
+    assert.equal(timedOut.partial, true)
+    assert.equal(timedOut.replyText, 'Step 1: checking files...')
+
+    // 2. wait_turn resumes same turn and returns full combined reply once turn/end lands
+    const resumed = await sendReq('w2', {
+      action: 'wait_turn',
+      sessionId: 'session-slow',
+      turn: timedOut.turn,
+      timeoutMs: 4000,
+    })
+    assert.equal(resumed.ok, true)
+    assert.equal(resumed.completed, true)
+    assert.equal(resumed.turn, 7)
+    assert.equal(resumed.replyText, 'Step 1: checking files...\n\nStep 2: all checks complete!')
+
+    // 3. wait_turn by messageId on already-completed turn returns immediately
+    const byMsgId = await sendReq('w3', {
+      action: 'wait_turn',
+      sessionId: 'session-slow',
+      messageId: timedOut.messageId,
+      timeoutMs: 2000,
+    })
+    assert.equal(byMsgId.ok, true)
+    assert.equal(byMsgId.completed, true)
+    assert.equal(byMsgId.turn, 7)
+    assert.equal(byMsgId.replyText, 'Step 1: checking files...\n\nStep 2: all checks complete!')
+
+    // 4. wait_turn on offline session reads durable history without waking it
+    const offlineRes = await sendReq('w4', {
+      action: 'wait_turn',
+      sessionId: 'session-offline-done',
+      turn: 3,
+      timeoutMs: 2000,
+    })
+    assert.equal(offlineRes.ok, true)
+    assert.equal(offlineRes.completed, true)
+    assert.equal(offlineRes.replyText, 'Done before offline.')
+
+    // 5. CLI wait command works end-to-end
+    const { stdout: cliOut } = await execFileAsync(
+      process.execPath,
+      [path.resolve('scripts/send.mjs'), 'wait', 'session-slow', '7', '--dir', tmpRoot, '--timeout', '3000'],
+      { encoding: 'utf8' },
+    )
+    const cliJson = JSON.parse(cliOut)
+    assert.equal(cliJson.ok, true)
+    assert.equal(cliJson.completed, true)
+    assert.equal(cliJson.turn, 7)
+    assert.match(cliJson.replyText, /Step 2: all checks complete!/)
+  } finally {
+    ctx.dispose()
+    fs.rmSync(tmpRoot, { recursive: true, force: true })
+  }
+})

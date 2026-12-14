@@ -150,6 +150,7 @@ node scripts/send.mjs send <sessionId> "你好！请帮我只读核对一下当�
 | `node scripts/send.mjs ping` | 向运行中的 DSH 发送实时心跳探测 |
 | `node scripts/send.mjs list` | 列出全部可投递的独立会话 |
 | `node scripts/send.mjs send <sessionId> <消息>` | 投递外部 Agent 消息，默认等待该轮完成并返回完整回复 |
+| `node scripts/send.mjs wait <sessionId> <turn>` | 无缝继续等待指定轮次（或 `--message-id <id>`）结束并拿回完整回复 |
 | `node scripts/send.mjs recent <sessionId>` | 只读读取最近 N 条消息，不唤醒也不触发新轮次 |
 
 | 参数 | 环境变量 | 默认值 | 说明 |
@@ -158,7 +159,8 @@ node scripts/send.mjs send <sessionId> "你好！请帮我只读核对一下当�
 | `--sender <name>` | `DSH_BRIDGE_SENDER` | `Antigravity Agent` | 发送方昵称（显示在卡片头部） |
 | `--mode <mode>` | — | `followup` | `followup`（新轮次）/ `inject`（补充上下文）/ `steer`（立即介入，仅 running） |
 | `--no-wait` | — | `false` | 投递入队后立即返回，不等待回复 |
-| `--timeout <ms>` | — | `120000` | 等待目标回复的超时时间（毫秒） |
+| `--message-id <id>` | — | — | 配合 `wait` 使用，按 `messageId` 继续等待（适用于 `turn` 尚未分配时） |
+| `--timeout <ms>` | — | `300000` | 等待目标回复的超时时间（毫秒，默认 5 分钟） |
 | `--limit <n>` | — | `10` | `recent` 命令读取条数（最大 50） |
 | `--dir <path>` | `DSH_ANTIGRAVITY_BRIDGE_DIR` | 自动解析 | 覆盖邮箱目录路径 |
 
@@ -237,7 +239,8 @@ sequenceDiagram
 |---|---|---|
 | `ping` | `{ id, action: "ping" }` | `{ ok, plugin, version, pid, liveAgentCount, time }` |
 | `list_sessions` | `{ id, action: "list_sessions" }` | `{ ok, sessions: [{ id, title, cwd, status }] }` |
-| `send_message` | `{ id, action: "send_message", sessionId, text, senderApp?, senderName?, mode?, waitForReply?, timeoutMs? }` | `{ ok, sessionId, messageId, mode, completed, turn, turnReason, replyText }` |
+| `send_message` | `{ id, action: "send_message", sessionId, text, senderApp?, senderName?, mode?, waitForReply?, timeoutMs? }` | `{ ok, sessionId, messageId, mode, completed, turn, turnReason, replyText, partial? }` |
+| `wait_turn` | `{ id, action: "wait_turn", sessionId, turn?, messageId?, timeoutMs? }` | `{ ok, sessionId, completed, turn, turnReason, replyText, partial? }` |
 | `read_recent` | `{ id, action: "read_recent", sessionId, limit? }` | `{ ok, sessionId, messages: [{ role, seq, source?, turn?, text }] }` |
 
 ---
@@ -275,7 +278,7 @@ dsh-antigravity-bridge/
 │   ├── index.js          # Host 端插件：邮箱轮询、会话解析、relay 投递、回复收集
 │   └── client.js         # Client 端插件：剥离协议头并渲染外部 Agent 专属 UI 卡片
 ├── scripts/
-│   └── send.mjs          # 零依赖 CLI 客户端（ping / list / send / recent / status）
+│   └── send.mjs          # 零依赖 CLI 客户端（ping / list / send / wait / recent / status）
 ├── test/
 │   └── bridge.test.mjs   # Node 原生单元测试（node --test）
 ├── docs/assets/          # Banner 与 UI 预览矢量图

@@ -83,6 +83,9 @@ node scripts/send.mjs send <sessionId> "Please review the latest test results." 
 # Fire-and-forget without waiting
 node scripts/send.mjs send <sessionId> "Build finished." --no-wait
 
+# Continue waiting for an in-progress turn after a timeout (or by --message-id)
+node scripts/send.mjs wait <sessionId> <turn> --timeout 300000
+
 # Read recent messages without triggering a new turn
 node scripts/send.mjs recent <sessionId> --limit 10
 ```
