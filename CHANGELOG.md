@@ -4,6 +4,11 @@ All notable changes to `dsh-antigravity-bridge` are documented in this file.
 
 ## [1.0.1] - 2026-12-14
 
+### Fixed
+- **DSH `0.3.0-rc.2` `TurnTriggerNodeView` compatibility**: Render external agent sender badge and full message body inside a dedicated non-destructive DOM wrapper instead of mutating React-managed `<pre data-context-text>` text nodes, fixing blank message bodies on expanded trigger cards.
+- Styled `[data-turn-trigger]` cards with the `#6366f1` accent border, purple sender title/badge, resilient inline fallback styles, and clean teardown on plugin reload.
+- Added client DOM rendering unit tests covering DSH `0.3.0-rc.2` trigger cards in `test/bridge.test.mjs`.
+
 ### Added
 - Custom vector plugin icon (`icon.svg`) exported via `./icon` for DSH Plugin Manager.
 - Vector hero banner (`docs/assets/banner.svg`) and UI relay card preview (`docs/assets/card-preview.svg`).

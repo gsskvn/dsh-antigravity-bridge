@@ -214,3 +214,179 @@ test('bridge handles ping, list_sessions, send_message (online & offline), and r
     fs.rmSync(tmpRoot, { recursive: true, force: true })
   }
 })
+
+test('client.js renders sender badge and full message body for DSH 0.3 turn-trigger cards without mutating React <pre>', async () => {
+  const vm = await import('node:vm')
+  const clientCode = fs.readFileSync(path.resolve('lib/client.js'), 'utf8')
+
+  class MockElement {
+    constructor(tagName) {
+      this.tagName = tagName.toUpperCase()
+      this.attributes = new Map()
+      this.children = []
+      this.parentElement = null
+      this.style = {}
+      this.dataset = {}
+      this.className = ''
+      this._textContent = ''
+    }
+    get isConnected() {
+      let cur = this
+      while (cur) {
+        if (cur === doc.head || cur === doc.body) return true
+        cur = cur.parentElement
+      }
+      return false
+    }
+    get textContent() {
+      return this._textContent
+    }
+    set textContent(val) {
+      this._textContent = String(val)
+    }
+    setAttribute(k, v) {
+      this.attributes.set(k, String(v))
+    }
+    getAttribute(k) {
+      return this.attributes.has(k) ? this.attributes.get(k) : null
+    }
+    hasAttribute(k) {
+      return this.attributes.has(k)
+    }
+    removeAttribute(k) {
+      this.attributes.delete(k)
+    }
+    appendChild(child) {
+      child.parentElement = this
+      this.children.push(child)
+      return child
+    }
+    prepend(child) {
+      child.parentElement = this
+      this.children.unshift(child)
+      return child
+    }
+    insertBefore(newChild, refChild) {
+      const idx = this.children.indexOf(refChild)
+      newChild.parentElement = this
+      if (idx >= 0) this.children.splice(idx, 0, newChild)
+      else this.children.push(newChild)
+      return newChild
+    }
+    remove() {
+      if (!this.parentElement) return
+      const idx = this.parentElement.children.indexOf(this)
+      if (idx >= 0) this.parentElement.children.splice(idx, 1)
+      this.parentElement = null
+    }
+    matches(selector) {
+      return selector.split(',').some((part) => {
+        const s = part.trim()
+        if (s === 'button') return this.tagName === 'BUTTON'
+        const eq = s.match(/^\[([^=\]]+)="([^"]*)"\]$/)
+        if (eq) return this.getAttribute(eq[1]) === eq[2]
+        const attr = s.match(/^\[([^=\]]+)\]$/)
+        if (attr) return this.hasAttribute(attr[1])
+        return false
+      })
+    }
+    closest(selector) {
+      let cur = this
+      while (cur) {
+        if (cur.matches(selector)) return cur
+        cur = cur.parentElement
+      }
+      return null
+    }
+    querySelectorAll(selector) {
+      const out = []
+      const walk = (node) => {
+        for (const child of node.children) {
+          if (child.matches(selector)) out.push(child)
+          walk(child)
+        }
+      }
+      walk(this)
+      return out
+    }
+    querySelector(selector) {
+      return this.querySelectorAll(selector)[0] ?? null
+    }
+  }
+
+  const doc = {
+    head: new MockElement('head'),
+    body: new MockElement('body'),
+    createElement: (tag) => new MockElement(tag),
+  }
+
+  // Build DSH 0.3 TurnTriggerNodeView DOM
+  const section = doc.createElement('section')
+  section.setAttribute('data-turn-trigger', 'true')
+  const btn = doc.createElement('button')
+  const iconSpan = doc.createElement('span')
+  const titleSpan = doc.createElement('span')
+  titleSpan.textContent = '收到执行请求'
+  btn.appendChild(iconSpan)
+  btn.appendChild(titleSpan)
+  section.appendChild(btn)
+
+  const bodyDiv = doc.createElement('div')
+  const contentDiv = doc.createElement('div')
+  const pre = doc.createElement('pre')
+  pre.setAttribute('data-context-text', 'true')
+  const rawPayload =
+    '<antigravity-bridge>{"from":"Google Antigravity","sender":"Test Agent"}</antigravity-bridge>\n\nHello from Antigravity!'
+  pre.textContent = rawPayload
+  contentDiv.appendChild(pre)
+  bodyDiv.appendChild(contentDiv)
+  section.appendChild(bodyDiv)
+  doc.body.appendChild(section)
+
+  let loadedModule = null
+  const cleanups = []
+  const sandbox = {
+    document: doc,
+    Element: MockElement,
+    MutationObserver: class {
+      observe() {}
+      disconnect() {}
+    },
+    window: {
+      __ModuleLoader__: {
+        load(entry) {
+          loadedModule = entry.factory()
+        },
+      },
+    },
+  }
+  vm.runInNewContext(clientCode, sandbox)
+  assert.ok(loadedModule && typeof loadedModule.apply === 'function')
+
+  loadedModule.apply({
+    effect(fn) {
+      const dispose = fn()
+      if (typeof dispose === 'function') cleanups.push(dispose)
+    },
+  })
+
+  // Verify card decorated, badge + body visible, and raw <pre> untouched & hidden
+  assert.equal(section.getAttribute('data-ag-bridge-card'), 'true')
+  assert.equal(section.style.borderLeft, '4px solid #6366f1')
+  assert.equal(titleSpan.textContent, '来自 Google Antigravity · Test Agent')
+
+  const badge = contentDiv.querySelector('[data-ag-bridge-sender]')
+  const bodyEl = contentDiv.querySelector('[data-ag-bridge-body]')
+  assert.ok(badge, 'sender badge should be rendered')
+  assert.ok(bodyEl, 'message body should be rendered')
+  assert.equal(badge.textContent, '🔗 来自 Google Antigravity · Test Agent:')
+  assert.equal(badge.style.color, '#6366f1')
+  assert.equal(bodyEl.textContent, 'Hello from Antigravity!')
+  assert.equal(pre.textContent, rawPayload, 'React <pre> text node must remain untouched')
+  assert.equal(pre.style.display, 'none')
+
+  // Verify cleanup restores raw <pre> and removes wrapper
+  for (const fn of cleanups) fn()
+  assert.equal(pre.style.display, '')
+  assert.equal(contentDiv.querySelector('[data-ag-bridge-wrap]'), null)
+})
