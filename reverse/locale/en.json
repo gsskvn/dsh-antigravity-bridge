@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "DSH Proactive Callout (send_to_antigravity)",
-    "description": "Registers the send_to_antigravity tool so DSH sessions can proactively message external agents. Note: due to client security boundaries (e.g. Antigravity), DSH cannot directly inject turns into an idle external chat; tell your external agent \"Start DSH listener\" for real-time two-way replies (re-enable after restarting the external app; otherwise messages queue safely in the unread inbox). Toggle off for strict one-way mode."
+    "title": "DSH Proactive Callout (Experimental · Off by Default)",
+    "description": "Optional component (disabled by default). When enabled, registers the send_to_antigravity tool so DSH sessions can proactively message external agents. Note: due to client security boundaries (e.g. Antigravity), DSH cannot directly inject turns into an idle external chat; after enabling this switch, also tell your external agent \"Start DSH listener\" for real-time two-way replies (re-enable after restarting Antigravity)."
   }
 }

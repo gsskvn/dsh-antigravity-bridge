@@ -97,14 +97,14 @@ node scripts/send.mjs reply <messageId> "Looks good, patch applied!"
 node scripts/send.mjs inbox
 ```
 
-> **Two-Way Real-Time Listening Note**
+> **Experimental Two-Way Channel (Off by Default)**
 >
 > Due to client security boundaries, Google Antigravity does not allow DSH or external plugins to inject messages directly into an idle conversation.
-> - **Default mode**: External Agent → DSH (`send`) with automatic replies from DSH works anytime without enabling a listener. Proactive messages from DSH are safely queued in the unread inbox (`from-dsh/`) without blocking DSH.
-> - **Real-time two-way mode**: Tell your external agent **"Start DSH listener"** (or run `node scripts/send.mjs listen`). Once enabled, DSH's `send_to_antigravity` tool wakes your active chat in real time and receives your reply in the same turn.
-> - **After restarting Antigravity**: The background listener stops when Antigravity closes, so simply say **"Start DSH listener"** once again after restarting Antigravity to reconnect real-time two-way calls.
->
-> **Visible native UI toggle**: Inside DSH Plugin Manager under **Included Components**, `dsh-antigravity-bridge` exposes two independent toggles — **Antigravity Bridge (Main Channel)** and **DSH Proactive Callout (`send_to_antigravity`)**. Toggle the reverse component off anytime in the UI to hot-unload `send_to_antigravity` and return to strict one-way mode (or set `"enableReverseTool": false` in `bridge.local.json`).
+> - **Default behavior**: Only the main channel (**External Agent → DSH → automatic reply**) is enabled by default. The reverse component (`send_to_antigravity`) ships **disabled by default** (`disabled: true` in `cordis.patch.yml`) so it adds zero unnecessary tool overhead unless you opt in.
+> - **How to opt in for real-time two-way calls**:
+>   1. Open DSH Plugin Manager → **Included Components** → toggle ON **DSH Proactive Callout (Experimental · Off by Default)**.
+>   2. Tell your external agent **"Start DSH listener"** (or run `node scripts/send.mjs listen`).
+> - **After restarting Antigravity**: The background listener stops when Antigravity closes, so simply say **"Start DSH listener"** once again after restarting Antigravity to reconnect real-time two-way calls (messages sent while offline queue safely in `from-dsh/`).
 
 See [AGENT_SKILL.md](./AGENT_SKILL.md) for a drop-in instruction guide you can give to Antigravity, Claude Code, Codex, or Cursor.
 

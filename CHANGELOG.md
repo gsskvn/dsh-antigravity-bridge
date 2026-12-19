@@ -2,6 +2,12 @@
 
 All notable changes to `dsh-antigravity-bridge` are documented in this file.
 
+## [2.0.3] - 2026-12-19
+
+### Changed
+- **Reverse channel is now opt-in (disabled by default)**: Set `disabled: true` on `antigravity-bridge-reverse` (`dsh-antigravity-bridge/reverse`) in `cordis.patch.yml` so new and existing users get the rock-solid **External Agent → DSH → Reply** workflow by default with zero extra DSH tool overhead.
+- Users who want to try experimental proactive DSH → External Agent messaging can enable **"DSH 主动呼叫外部 Agent（实验性 · 默认关闭）"** with one click inside DSH Plugin Manager under **Included Components**, and then say **"开启 DSH 监听"** in Antigravity.
+
 ## [2.0.2] - 2026-12-19
 
 ### Improved

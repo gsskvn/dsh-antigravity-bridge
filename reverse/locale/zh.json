@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "DSH 主动呼叫外部 Agent（反向通道）",
-    "description": "为 DSH 会话注册 send_to_antigravity 工具以主动联系外部 Agent。注：因 Antigravity 等客户端的安全限制，暂不支持外部软件直接向已有会话发起对话；如需实时双向通话，需在外部 Agent 聊天框说一句「开启 DSH 监听」（每次重启外部软件后需重新开启，未开启时消息会安全暂存未读信箱）。关闭此开关即可切回纯单向模式。"
+    "title": "DSH 主动呼叫外部 Agent（实验性 · 默认关闭）",
+    "description": "可选组件（默认关闭）。开启后为 DSH 会话注册 send_to_antigravity 工具，支持主动联系外部 Agent。注：因 Antigravity 等客户端的安全限制，暂不支持外部软件直接向已有会话发起对话；开启本开关后，还需在 Antigravity 聊天框发送「开启 DSH 监听」才能实时双向通话（每次重启 Antigravity 后需重新开启）。"
   }
 }

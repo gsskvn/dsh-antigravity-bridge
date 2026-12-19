@@ -45,9 +45,9 @@ Use this guide whenever the user asks you to contact, query, collaborate with, o
    - `--mode steer`: steers an already-running session at the next step boundary.
    - `--no-wait`: fire-and-forget notification without waiting for a reply (can be followed later by `wait <sessionId> --message-id <messageId>`).
 
-## Reverse Channel: Receiving Proactive Messages from DSH Agents
+## Reverse Channel (Experimental, Opt-In): Receiving Proactive Messages from DSH Agents
 
-DSH agents have a built-in `send_to_antigravity` tool so they can proactively reach out to you.
+The reverse component (`dsh-antigravity-bridge/reverse`, which registers the `send_to_antigravity` tool in DSH) is **disabled by default** so standard External Agent → DSH → Reply workflows stay clean. Users who want DSH agents to proactively message them can toggle ON **"DSH 主动呼叫外部 Agent（实验性 · 默认关闭）"** inside DSH Plugin Manager under **Included Components**.
 
 > **Important Security Boundary**: External clients such as Google Antigravity do not allow DSH or third-party plugins to inject messages directly into an idle conversation. Real-time two-way communication works only while a listener is active in the current conversation, and the listener stops whenever Antigravity restarts (so the user needs to re-enable it once after restarting Antigravity). While the listener is off, messages from DSH are safely queued in the unread inbox (`from-dsh/`) and are never lost.
 
