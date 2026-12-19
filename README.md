@@ -168,13 +168,27 @@ node scripts/send.mjs send <sessionId> "你好！请帮我只读核对一下当�
 | `--limit <n>` | — | `10` | `recent` 命令读取条数（最大 50） |
 | `--dir <path>` | `DSH_ANTIGRAVITY_BRIDGE_DIR` | 自动解析 | 覆盖邮箱目录路径 |
 
-### 5. 双向通道：让 DSH 主动给外部 Agent 发消息（v2.0.0 新增）
+### 5. 双向通道：让 DSH 主动给外部 Agent 发消息（v2.0+）
 
-插件现已内置原生 DSH 工具 **`send_to_antigravity`**（无需安装任何附属插件）：
+> **双向实时通话使用说明（重要）**
+>
+> 由于 Google Antigravity 等外部客户端的安全机制限制，目前暂不支持由 DSH 或其他插件从外部直接向 Antigravity 已有会话发起对话。
+>
+> - **默认模式**：Antigravity 主动向 DSH 发送消息后，由 DSH 自动回复 Antigravity（无需额外开启监听）；此时若 DSH 主动调用 `send_to_antigravity`，消息会安全暂存在未读信箱中，不会丢失也不会阻塞 DSH。
+> - **实时双向通话模式**：如需让 DSH 也能实时呼叫当前正在工作的 Antigravity 会话并当场拿回回复，只需在 Antigravity 聊天框里对它说一句 **「开启 DSH 监听」** 即可（收到来信并回复后会自动继续保持监听）。
+> - **重启提醒**：由于关闭或重启 Antigravity 时后台监听进程会一并结束，每次重启 Antigravity 后，如需实时双向通话，请再次对它说一句 **「开启 DSH 监听」** 即可重新接通。
+
+插件现已内置原生 DSH 工具 **`send_to_antigravity`**（无需安装任何附属插件），两端都像开关一样直观：
+
+| 开关位置 | 怎么操作 | 效果 |
+|---|---|---|
+| **DSH 插件页可视化开关** | DSH 插件详情页 →「包含的组件」→ 拨动 **DSH 主动呼叫外部 Agent（反向通道）** | 一键热开启 / 热关闭 `send_to_antigravity` 工具，关闭即切回纯单向模式 |
+| **Antigravity / 外部 Agent 口令开关** | 在聊天框说 **「开启 DSH 监听」** / **「关闭 DSH 监听」** / **「查收 DSH 信箱」** | 开启后实时唤醒当前会话并自动续听；关闭后切回免打扰离线信箱模式 |
+| **查看实时状态灯** | 运行 `node scripts/send.mjs status` | 一眼查看主通道状态、实时监听开关（`listenerOnline`）与未读信件数（`unreadFromDsh`） |
 
 - **实时双工模式**：外部 Agent 在后台运行 `node scripts/send.mjs listen` 后，会写入 `listener.json` 在线心跳；此时 DSH 里的任意 Agent 调用 `send_to_antigravity`，外部 Agent 会立刻收到来信并被唤醒，随后通过 `node scripts/send.mjs reply <messageId> "<回复>"` 直接把结果传回 DSH 当轮对话。
-- **离线防丢模式**：如果外部 Agent 当时未开启 `listen`，`send_to_antigravity` 会把消息安全存入 `from-dsh/` 未读信箱并立即返回，不会阻塞 DSH；等外部 Agent 上线运行 `inbox` 或 `listen` 时即可收取。
-- **插件页可视化一键开关**：在 DSH 插件详情页的**「包含的组件」**中会直接显示两个独立组件开关——**外部 Agent 桥接（主通道）** 与 **DSH 主动呼叫外部 Agent（反向通道）**。随时在界面里一键关闭反向通道即可热卸载 `send_to_antigravity` 工具、切回纯单向模式，无需改任何配置文件（也仍支持 `bridge.local.json` 的 `"enableReverseTool": false` 或环境变量 `DSH_ANTIGRAVITY_BRIDGE_REVERSE=false`）。
+- **离线防丢模式**：如果外部 Agent 当时未开启 `listen`，`send_to_antigravity` 会把消息安全存入 `from-dsh/` 未读信箱并立即返回（卡片上也会给出开启监听的快捷提示），不会阻塞 DSH；等外部 Agent 上线运行 `inbox` 或 `listen` 时即可收取。
+- **配置文件兜底**：除 DSH 插件页可视化开关外，也仍支持在 `bridge.local.json` 中设置 `"enableReverseTool": false`（或环境变量 `DSH_ANTIGRAVITY_BRIDGE_REVERSE=false`）。
 
 ---
 

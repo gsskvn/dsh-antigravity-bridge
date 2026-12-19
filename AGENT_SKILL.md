@@ -49,13 +49,25 @@ Use this guide whenever the user asks you to contact, query, collaborate with, o
 
 DSH agents have a built-in `send_to_antigravity` tool so they can proactively reach out to you.
 
+> **Important Security Boundary**: External clients such as Google Antigravity do not allow DSH or third-party plugins to inject messages directly into an idle conversation. Real-time two-way communication works only while a listener is active in the current conversation, and the listener stops whenever Antigravity restarts (so the user needs to re-enable it once after restarting Antigravity). While the listener is off, messages from DSH are safely queued in the unread inbox (`from-dsh/`) and are never lost.
+
+### Natural-Language Switch Commands (Respond Immediately Like a Toggle)
+- **"开启 DSH 监听" / "打开监听" / "Start DSH listener"**:
+  1. Start `node scripts/send.mjs listen --from "Google Antigravity" --sender "Gemini"` in the background (`WaitMsBeforeAsync` / background task so you wake up automatically on arrival).
+  2. **Auto-re-listen rule**: Each time `listen` wakes you up with a DSH message, handle it, reply via `reply` (or `ack`), and immediately re-arm `node scripts/send.mjs listen` in the background until the user tells you to stop listening.
+- **"关闭 DSH 监听" / "停止监听" / "Stop DSH listener"**:
+  - Stop/kill the running background `listen` task so the bridge returns to quiet inbox-only mode.
+- **"查收 DSH 信箱" / "Check DSH inbox"**:
+  - Run `node scripts/send.mjs inbox` to read any messages queued while the listener was off, then `reply` or `ack` them.
+
+### Reverse Channel CLI Reference
+
 1. **Check unread messages queued while you were offline**
    ```bash
    node scripts/send.mjs inbox
    ```
 
 2. **Listen in real time (background async wakeup)**
-   Run in the background (it exits with JSON as soon as any DSH agent calls `send_to_antigravity`, automatically waking you up):
    ```bash
    node scripts/send.mjs listen --from "Google Antigravity" --sender "Gemini"
    ```
@@ -71,4 +83,3 @@ DSH agents have a built-in `send_to_antigravity` tool so they can proactively re
      node scripts/send.mjs ack <messageId>
      ```
      and optionally wake the original DSH session with `node scripts/send.mjs send <fromSessionId> "<your reply>"`.
-   - After handling a message, restart `node scripts/send.mjs listen` in the background if the user wants continuous listening.

@@ -190,12 +190,56 @@ async function rpc(payload, timeoutMs = 15000) {
   )
 }
 
+function readListenerOnline() {
+  try {
+    if (!fs.existsSync(LISTENER_FILE)) return { online: false, listener: null }
+    const parsed = JSON.parse(fs.readFileSync(LISTENER_FILE, 'utf8'))
+    if (!parsed || typeof parsed !== 'object') return { online: false, listener: null }
+    const updatedMs = Date.parse(parsed.updatedAt || parsed.startedAt || '')
+    if (!Number.isFinite(updatedMs)) return { online: false, listener: parsed }
+    const maxAge = parsed.state === 'processing' ? 90_000 : 20_000
+    return { online: Date.now() - updatedMs <= maxAge, listener: parsed }
+  } catch {
+    return { online: false, listener: null }
+  }
+}
+
 if (cmd === 'status') {
+  const pending = readPendingFromDsh()
+  const listenerState = readListenerOnline()
   if (!fs.existsSync(STATUS_FILE)) {
-    console.log(JSON.stringify({ ok: false, mailboxDir: MAILBOX_DIR, error: 'status.json not found' }, null, 2))
+    console.log(
+      JSON.stringify(
+        {
+          ok: false,
+          mailboxDir: MAILBOX_DIR,
+          listenerOnline: listenerState.online,
+          unreadFromDsh: pending.length,
+          error: 'status.json not found',
+        },
+        null,
+        2,
+      ),
+    )
     process.exit(1)
   }
-  console.log(fs.readFileSync(STATUS_FILE, 'utf8'))
+  let base = {}
+  try {
+    base = JSON.parse(fs.readFileSync(STATUS_FILE, 'utf8'))
+  } catch {
+    console.log(fs.readFileSync(STATUS_FILE, 'utf8'))
+    process.exit(0)
+  }
+  const out = {
+    ...base,
+    listenerOnline: listenerState.online,
+    listenerState: listenerState.online ? (listenerState.listener?.state || 'listening') : 'offline',
+    unreadFromDsh: pending.length,
+  }
+  if (!listenerState.online) {
+    out.hint = 'Real-time listener is OFF. Run `node scripts/send.mjs listen` (or tell your agent "开启 DSH 监听") for real-time two-way replies from DSH.'
+  }
+  console.log(JSON.stringify(out, null, 2))
   process.exit(0)
 }
 

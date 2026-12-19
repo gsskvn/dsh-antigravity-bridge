@@ -2,6 +2,14 @@
 
 All notable changes to `dsh-antigravity-bridge` are documented in this file.
 
+## [2.0.2] - 2026-12-19
+
+### Improved
+- **Self-discoverable bidirectional guidance across all surfaces**:
+  - Added clear, user-friendly explanation of the external client security boundary (why Antigravity requires enabling the listener for real-time two-way calls and re-enabling after restarting Antigravity) to DSH's `send_to_antigravity` offline tool card, DSH Plugin Manager reverse-component description (`reverse/locale/*.json`), `AGENT_SKILL.md`, `README.md`, and `README.en.md`.
+  - Standardized natural-language toggle commands in `AGENT_SKILL.md` ("开启 DSH 监听" / "关闭 DSH 监听" / "查收 DSH 信箱") with automatic re-listening after each reply.
+  - Enhanced `node scripts/send.mjs status` to display live `listenerOnline`, `listenerState`, `unreadFromDsh`, and an actionable hint when the listener is off.
+
 ## [2.0.1] - 2026-12-19
 
 ### Improved
