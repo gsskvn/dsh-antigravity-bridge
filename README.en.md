@@ -88,7 +88,16 @@ node scripts/send.mjs wait <sessionId> <turn> --timeout 300000
 
 # Read recent messages without triggering a new turn
 node scripts/send.mjs recent <sessionId> --limit 10
+
+# Bidirectional mode: listen for proactive messages from DSH agents (`send_to_antigravity` tool)
+node scripts/send.mjs listen --from "Google Antigravity" --sender "Gemini"
+
+# Reply back to a waiting DSH agent tool call (or check offline unread messages with `inbox`)
+node scripts/send.mjs reply <messageId> "Looks good, patch applied!"
+node scripts/send.mjs inbox
 ```
+
+> **Optional one-way mode**: The built-in `send_to_antigravity` tool is enabled by default with zero extra plugins required. To disable it and keep strict one-way delivery, set `"enableReverseTool": false` in `bridge.local.json` (or `DSH_ANTIGRAVITY_BRIDGE_REVERSE=false`).
 
 See [AGENT_SKILL.md](./AGENT_SKILL.md) for a drop-in instruction guide you can give to Antigravity, Claude Code, Codex, or Cursor.
 

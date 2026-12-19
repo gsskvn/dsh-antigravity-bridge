@@ -152,6 +152,10 @@ node scripts/send.mjs send <sessionId> "你好！请帮我只读核对一下当�
 | `node scripts/send.mjs send <sessionId> <消息>` | 投递外部 Agent 消息，默认等待该轮完成并返回完整回复 |
 | `node scripts/send.mjs wait <sessionId> <turn>` | 无缝继续等待指定轮次（或 `--message-id <id>`）结束并拿回完整回复 |
 | `node scripts/send.mjs recent <sessionId>` | 只读读取最近 N 条消息，不唤醒也不触发新轮次 |
+| `node scripts/send.mjs inbox` | 查看 DSH Agent 通过 `send_to_antigravity` 主动发来的未读消息 |
+| `node scripts/send.mjs listen` | 实时监听 DSH 主动来信（收到即输出 JSON 退出，适配后台异步唤醒） |
+| `node scripts/send.mjs reply <messageId> <回复>` | 回复正在等待中的 DSH `send_to_antigravity` 工具调用并归档来信 |
+| `node scripts/send.mjs ack <messageId>` | 归档已读的 DSH 通知消息（无需工具回复时使用） |
 
 | 参数 | 环境变量 | 默认值 | 说明 |
 |---|---|---|---|
@@ -163,6 +167,14 @@ node scripts/send.mjs send <sessionId> "你好！请帮我只读核对一下当�
 | `--timeout <ms>` | — | `300000` | 等待目标回复的超时时间（毫秒，默认 5 分钟） |
 | `--limit <n>` | — | `10` | `recent` 命令读取条数（最大 50） |
 | `--dir <path>` | `DSH_ANTIGRAVITY_BRIDGE_DIR` | 自动解析 | 覆盖邮箱目录路径 |
+
+### 5. 双向通道：让 DSH 主动给外部 Agent 发消息（v2.0.0 新增）
+
+插件现已内置原生 DSH 工具 **`send_to_antigravity`**（无需安装任何附属插件）：
+
+- **实时双工模式**：外部 Agent 在后台运行 `node scripts/send.mjs listen` 后，会写入 `listener.json` 在线心跳；此时 DSH 里的任意 Agent 调用 `send_to_antigravity`，外部 Agent 会立刻收到来信并被唤醒，随后通过 `node scripts/send.mjs reply <messageId> "<回复>"` 直接把结果传回 DSH 当轮对话。
+- **离线防丢模式**：如果外部 Agent 当时未开启 `listen`，`send_to_antigravity` 会把消息安全存入 `from-dsh/` 未读信箱并立即返回，不会阻塞 DSH；等外部 Agent 上线运行 `inbox` 或 `listen` 时即可收取。
+- **按需开关（可选单向模式）**：如果你只想保留“外部 -> DSH”单向通信、不想向 DSH 模型暴露任何工具，可在 `bridge.local.json` 中设置 `"enableReverseTool": false`（或设置环境变量 `DSH_ANTIGRAVITY_BRIDGE_REVERSE=false`）即可完全关闭。
 
 ---
 
@@ -278,7 +290,7 @@ dsh-antigravity-bridge/
 │   ├── index.js          # Host 端插件：邮箱轮询、会话解析、relay 投递、回复收集
 │   └── client.js         # Client 端插件：剥离协议头并渲染外部 Agent 专属 UI 卡片
 ├── scripts/
-│   └── send.mjs          # 零依赖 CLI 客户端（ping / list / send / wait / recent / status）
+│   └── send.mjs          # 零依赖 CLI 客户端（ping / list / send / wait / recent / inbox / listen / reply / ack / status）
 ├── test/
 │   └── bridge.test.mjs   # Node 原生单元测试（node --test）
 ├── docs/assets/          # Banner 与 UI 预览矢量图

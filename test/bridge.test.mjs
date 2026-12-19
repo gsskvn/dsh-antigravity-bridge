@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { apply, resolveMailboxDir } from '../lib/index.js'
+import { apply, resolveMailboxDir, resolveReverseToolEnabled } from '../lib/index.js'
 
 function sleep(ms) {
   return new Promise((r) => setTimeout(r, ms))
@@ -548,6 +548,194 @@ test('timeout returns partial assistant text and wait_turn resumes by turn or me
     assert.match(cliJson.replyText, /Step 2: all checks complete!/)
   } finally {
     ctx.dispose()
+    fs.rmSync(tmpRoot, { recursive: true, force: true })
+  }
+})
+
+test('resolveReverseToolEnabled prioritizes env > config > localConfig > default(true)', () => {
+  const prev = process.env.DSH_ANTIGRAVITY_BRIDGE_REVERSE
+  try {
+    delete process.env.DSH_ANTIGRAVITY_BRIDGE_REVERSE
+    assert.equal(resolveReverseToolEnabled({}, {}), true)
+    assert.equal(resolveReverseToolEnabled({}, { enableReverseTool: false }), false)
+    assert.equal(resolveReverseToolEnabled({ enableReverseTool: true }, { enableReverseTool: false }), true)
+    process.env.DSH_ANTIGRAVITY_BRIDGE_REVERSE = 'false'
+    assert.equal(resolveReverseToolEnabled({ enableReverseTool: true }, { enableReverseTool: true }), false)
+  } finally {
+    if (prev === undefined) delete process.env.DSH_ANTIGRAVITY_BRIDGE_REVERSE
+    else process.env.DSH_ANTIGRAVITY_BRIDGE_REVERSE = prev
+  }
+})
+
+test('bidirectional send_to_antigravity tool supports offline queueing, optional disable, and live listen/reply duplex', async () => {
+  const { execFile } = await import('node:child_process')
+  const { promisify } = await import('node:util')
+  const execFileAsync = promisify(execFile)
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-bridge-reverse-test-'))
+
+  // Verify enableReverseTool: false registers no tool
+  const disabledTools = []
+  const disabledCtx = {
+    agents: { get: () => undefined, list: () => [] },
+    sessionQuery: { listSessions: async () => [], readTitleSnapshots: async () => [] },
+    tools: {
+      register(t) {
+        disabledTools.push(t)
+        return () => {}
+      },
+    },
+    get: () => undefined,
+    effect() {},
+  }
+  apply(disabledCtx, { mailboxDir: tmpRoot, enableReverseTool: false })
+  assert.equal(disabledTools.length, 0)
+
+  // Now mount with reverse tool enabled via ctx.inject(['tools'], ...)
+  const registeredTools = new Map()
+  const cleanups = []
+  const ctx = {
+    agents: { get: () => undefined, list: () => [] },
+    sessionQuery: {
+      async listSessions() {
+        return []
+      },
+      async readTitleSnapshots(ids) {
+        return ids.map((id) => ({
+          status: 'fulfilled',
+          sessionId: id,
+          value: { title: { title: 'DSH Worker Session' } },
+        }))
+      },
+    },
+    inject(deps, fn) {
+      if (deps.includes('tools')) {
+        fn({
+          tools: {
+            register(tool) {
+              registeredTools.set(tool.name, tool)
+              return () => registeredTools.delete(tool.name)
+            },
+          },
+          effect(cb) {
+            const d = cb()
+            if (typeof d === 'function') cleanups.push(d)
+          },
+        })
+      }
+    },
+    get: () => undefined,
+    effect(cb) {
+      const d = cb()
+      if (typeof d === 'function') cleanups.push(d)
+    },
+    dispose() {
+      for (const fn of cleanups) fn()
+    },
+  }
+
+  apply(ctx, { mailboxDir: tmpRoot, enableReverseTool: true })
+  try {
+    const tool = registeredTools.get('send_to_antigravity')
+    assert.ok(tool, 'send_to_antigravity tool should be registered')
+
+    const mockExec = {
+      agent: { id: 'session-dsh-42', session: { header: { id: 'session-dsh-42', cwd: '/proj/demo' } } },
+      signal: new AbortController().signal,
+    }
+
+    // 1. Offline mode (no listener running): auto-queues immediately without hanging
+    const queued = await tool.execute({ subject: 'Status', message: 'Build is green!' }, mockExec)
+    assert.equal(queued.ok, true)
+    assert.equal(queued.delivered, true)
+    assert.equal(queued.queued, true)
+    assert.equal(queued.replied, false)
+    assert.equal(queued.listenerOnline, false)
+
+    // Verify CLI inbox sees it, then CLI ack archives it
+    const { stdout: inboxOut } = await execFileAsync(
+      process.execPath,
+      [path.resolve('scripts/send.mjs'), 'inbox', '--dir', tmpRoot],
+      { encoding: 'utf8' },
+    )
+    const inboxJson = JSON.parse(inboxOut)
+    assert.equal(inboxJson.count, 1)
+    assert.equal(inboxJson.messages[0].id, queued.messageId)
+    assert.equal(inboxJson.messages[0].fromTitle, 'DSH Worker Session')
+
+    const { stdout: ackOut } = await execFileAsync(
+      process.execPath,
+      [path.resolve('scripts/send.mjs'), 'ack', queued.messageId, '--dir', tmpRoot],
+      { encoding: 'utf8' },
+    )
+    assert.equal(JSON.parse(ackOut).archived, true)
+
+    // 2. Live duplex mode: start CLI listen -> DSH calls send_to_antigravity -> listen wakes -> CLI reply -> DSH gets reply!
+    const listenPromise = execFileAsync(
+      process.execPath,
+      [path.resolve('scripts/send.mjs'), 'listen', '--dir', tmpRoot, '--timeout', '8000', '--from', 'Google Antigravity', '--sender', 'Gemini'],
+      { encoding: 'utf8' },
+    )
+
+    // Wait for listener.json heartbeat to appear
+    const listenerPath = path.join(tmpRoot, 'listener.json')
+    await waitForFile(listenerPath, 4000)
+
+    // DSH calls send_to_antigravity (waitForReply omitted -> auto-waits because listener is online!)
+    const toolReplyPromise = tool.execute(
+      { subject: 'Need help', message: 'Can you fix src/app.ts?', timeoutMs: 6000 },
+      mockExec,
+    )
+
+    // listen wakes up with the DSH message
+    const { stdout: listenOut } = await listenPromise
+    const listenJson = JSON.parse(listenOut)
+    assert.equal(listenJson.ok, true)
+    assert.equal(listenJson.event, 'message')
+    assert.equal(listenJson.count, 1)
+    const receivedMsg = listenJson.messages[0]
+    assert.equal(receivedMsg.fromSessionId, 'session-dsh-42')
+    assert.equal(receivedMsg.subject, 'Need help')
+    assert.equal(receivedMsg.message, 'Can you fix src/app.ts?')
+    assert.equal(receivedMsg.waitForReply, true)
+
+    // External agent replies via CLI reply
+    const { stdout: replyCliOut } = await execFileAsync(
+      process.execPath,
+      [
+        path.resolve('scripts/send.mjs'),
+        'reply',
+        receivedMsg.id,
+        'Fixed src/app.ts and verified tests!',
+        '--dir',
+        tmpRoot,
+        '--from',
+        'Google Antigravity',
+        '--sender',
+        'Gemini',
+      ],
+      { encoding: 'utf8' },
+    )
+    const replyCliJson = JSON.parse(replyCliOut)
+    assert.equal(replyCliJson.ok, true)
+    assert.equal(replyCliJson.archived, true)
+
+    // DSH tool resolves with the external agent's reply!
+    const toolResult = await toolReplyPromise
+    assert.equal(toolResult.ok, true)
+    assert.equal(toolResult.replied, true)
+    assert.equal(toolResult.senderApp, 'Google Antigravity')
+    assert.equal(toolResult.senderName, 'Gemini')
+    assert.equal(toolResult.replyText, 'Fixed src/app.ts and verified tests!')
+
+    // Verify render and presentResult
+    const rendered = tool.output.render({}, toolResult)
+    assert.match(rendered[0].text, /Fixed src\/app\.ts/)
+    const card = tool.presentResult({}, { isError: false, meta: toolResult })
+    assert.equal(card.card, 'generic')
+    assert.match(card.title, /Google Antigravity/)
+  } finally {
+    ctx.dispose()
+    assert.equal(registeredTools.size, 0, 'dispose should unregister send_to_antigravity')
     fs.rmSync(tmpRoot, { recursive: true, force: true })
   }
 })

@@ -69,6 +69,10 @@ Commands:
   recent <sessionId>                Read recent messages from a session
   send <sessionId> <message>        Deliver a relay message and wait for the reply
   wait <sessionId> <turn>           Wait for an in-progress turn to finish and return its full reply
+  inbox                             List unread messages sent proactively by DSH agents
+  listen                            Wait until a DSH agent sends a message via send_to_antigravity
+  reply <messageId> <message>       Send a reply back to a waiting DSH send_to_antigravity tool call
+  ack <messageId>                   Archive an unread DSH message without sending a tool reply
 
 Options:
   --sender <name>                   Sender display name (env: DSH_BRIDGE_SENDER)
@@ -76,7 +80,7 @@ Options:
   --mode <followup|inject|steer>    Delivery mode (default: followup)
   --no-wait                         Return immediately after enqueueing without waiting for reply
   --message-id <id>                 Wait by messageId (useful for "wait" when turn was still queued)
-  --timeout <ms>                    Wait timeout in milliseconds (default: 300000)
+  --timeout <ms>                    Wait timeout in milliseconds (default: 300000; 0 = no limit for listen)
   --limit <n>                       Message count for "recent" (default: 10, max: 50)
   --dir <path>                      Override mailbox directory (env: DSH_ANTIGRAVITY_BRIDGE_DIR)
   -h, --help                        Show this help`)
@@ -98,10 +102,65 @@ if (flags.help || !cmd) {
 const MAILBOX_DIR = resolveMailboxDir(flags.dir, localConfig)
 const INBOX_DIR = path.join(MAILBOX_DIR, 'inbox')
 const OUTBOX_DIR = path.join(MAILBOX_DIR, 'outbox')
+const FROM_DSH_DIR = path.join(MAILBOX_DIR, 'from-dsh')
+const FROM_DSH_ARCHIVE_DIR = path.join(MAILBOX_DIR, 'from-dsh-archive')
+const FROM_DSH_REPLIES_DIR = path.join(MAILBOX_DIR, 'from-dsh-replies')
 const STATUS_FILE = path.join(MAILBOX_DIR, 'status.json')
+const LISTENER_FILE = path.join(MAILBOX_DIR, 'listener.json')
 
 fs.mkdirSync(INBOX_DIR, { recursive: true })
 fs.mkdirSync(OUTBOX_DIR, { recursive: true })
+fs.mkdirSync(FROM_DSH_DIR, { recursive: true })
+fs.mkdirSync(FROM_DSH_ARCHIVE_DIR, { recursive: true })
+fs.mkdirSync(FROM_DSH_REPLIES_DIR, { recursive: true })
+
+function writeJsonAtomic(filePath, payload) {
+  const tmpPath = filePath + '.tmp.' + process.pid + '.' + Date.now() + '.' + crypto.randomBytes(3).toString('hex')
+  fs.writeFileSync(tmpPath, JSON.stringify(payload, null, 2), 'utf8')
+  fs.renameSync(tmpPath, filePath)
+}
+
+function assertSafeId(id, label = 'messageId') {
+  const value = String(id || '').trim()
+  if (!value || !/^[A-Za-z0-9._-]+$/.test(value) || value.includes('..')) {
+    console.error(`Invalid ${label}:`, id)
+    process.exit(1)
+  }
+  return value
+}
+
+function readPendingFromDsh() {
+  let files = []
+  try {
+    files = fs.readdirSync(FROM_DSH_DIR)
+  } catch {
+    return []
+  }
+  const messages = []
+  for (const f of files) {
+    if (!f.endsWith('.json') || f.includes('.tmp')) continue
+    try {
+      const parsed = JSON.parse(fs.readFileSync(path.join(FROM_DSH_DIR, f), 'utf8'))
+      if (parsed && typeof parsed === 'object') messages.push(parsed)
+    } catch {
+      // skip partially written files
+    }
+  }
+  messages.sort((a, b) => String(a.createdAt || a.id || '').localeCompare(String(b.createdAt || b.id || '')))
+  return messages
+}
+
+function archiveFromDshMessage(messageId) {
+  const src = path.join(FROM_DSH_DIR, messageId + '.json')
+  const dst = path.join(FROM_DSH_ARCHIVE_DIR, messageId + '.json')
+  if (!fs.existsSync(src)) return false
+  try {
+    fs.renameSync(src, dst)
+    return true
+  } catch {
+    return false
+  }
+}
 
 async function rpc(payload, timeoutMs = 15000) {
   const id = 'req-' + Date.now() + '-' + crypto.randomBytes(4).toString('hex')
@@ -224,6 +283,208 @@ if (cmd === 'wait') {
   const res = await rpc(payload, timeoutMs + 10000)
   console.log(JSON.stringify(res, null, 2))
   process.exit(res.ok ? 0 : 1)
+}
+
+if (cmd === 'inbox') {
+  const messages = readPendingFromDsh()
+  console.log(
+    JSON.stringify(
+      {
+        ok: true,
+        mailboxDir: MAILBOX_DIR,
+        count: messages.length,
+        messages,
+      },
+      null,
+      2,
+    ),
+  )
+  process.exit(0)
+}
+
+if (cmd === 'listen') {
+  const senderName =
+    flags.sender || process.env.DSH_BRIDGE_SENDER || localConfig.senderName || 'Antigravity Agent'
+  const senderApp =
+    flags.from || process.env.DSH_BRIDGE_FROM || localConfig.senderApp || 'Google Antigravity'
+  const rawTimeout = flags.timeout !== undefined ? Number(flags.timeout) : 0
+  const timeoutMs = Number.isFinite(rawTimeout) && rawTimeout > 0 ? rawTimeout : 0
+  const startedAt = new Date().toISOString()
+
+  const writeListener = (state) => {
+    try {
+      writeJsonAtomic(LISTENER_FILE, {
+        pid: process.pid,
+        state,
+        senderApp,
+        senderName,
+        startedAt,
+        updatedAt: new Date().toISOString(),
+      })
+    } catch {}
+  }
+
+  const removeListener = () => {
+    try {
+      if (fs.existsSync(LISTENER_FILE)) fs.unlinkSync(LISTENER_FILE)
+    } catch {}
+  }
+
+  writeListener('listening')
+
+  const initial = readPendingFromDsh()
+  if (initial.length > 0) {
+    writeListener('processing')
+    console.log(
+      JSON.stringify(
+        {
+          ok: true,
+          event: 'message',
+          mailboxDir: MAILBOX_DIR,
+          count: initial.length,
+          messages: initial,
+        },
+        null,
+        2,
+      ),
+    )
+    process.exit(0)
+  }
+
+  let finished = false
+  let watcher = null
+  const heartbeat = setInterval(() => writeListener('listening'), 5000)
+  let pollTimer = null
+  let timeoutTimer = null
+
+  const cleanup = (keepProcessingState) => {
+    if (finished) return
+    finished = true
+    clearInterval(heartbeat)
+    if (pollTimer) clearInterval(pollTimer)
+    if (timeoutTimer) clearTimeout(timeoutTimer)
+    try {
+      watcher?.close()
+    } catch {}
+    if (keepProcessingState) writeListener('processing')
+    else removeListener()
+  }
+
+  const checkNow = () => {
+    if (finished) return
+    const pending = readPendingFromDsh()
+    if (pending.length > 0) {
+      cleanup(true)
+      console.log(
+        JSON.stringify(
+          {
+            ok: true,
+            event: 'message',
+            mailboxDir: MAILBOX_DIR,
+            count: pending.length,
+            messages: pending,
+          },
+          null,
+          2,
+        ),
+      )
+      process.exit(0)
+    }
+  }
+
+  process.on('SIGINT', () => {
+    cleanup(false)
+    process.exit(0)
+  })
+  process.on('SIGTERM', () => {
+    cleanup(false)
+    process.exit(0)
+  })
+
+  try {
+    watcher = fs.watch(FROM_DSH_DIR, () => checkNow())
+  } catch {}
+  pollTimer = setInterval(checkNow, 350)
+  if (timeoutMs > 0) {
+    timeoutTimer = setTimeout(() => {
+      cleanup(false)
+      console.log(
+        JSON.stringify(
+          {
+            ok: true,
+            event: 'timeout',
+            mailboxDir: MAILBOX_DIR,
+            count: 0,
+            messages: [],
+          },
+          null,
+          2,
+        ),
+      )
+      process.exit(0)
+    }, timeoutMs)
+  }
+  // Keep event loop alive until message arrives or signal/timeout triggers exit
+  await new Promise(() => {})
+}
+
+if (cmd === 'reply') {
+  const messageId = assertSafeId(rest[0], 'messageId')
+  const replyText = rest.slice(1).join(' ')
+  if (!replyText.trim()) {
+    console.error('Usage: node scripts/send.mjs reply <messageId> <replyText> [--from <app>] [--sender <name>]')
+    process.exit(1)
+  }
+  const senderName =
+    flags.sender || process.env.DSH_BRIDGE_SENDER || localConfig.senderName || 'Antigravity Agent'
+  const senderApp =
+    flags.from || process.env.DSH_BRIDGE_FROM || localConfig.senderApp || 'Google Antigravity'
+
+  let original = null
+  for (const candidate of [
+    path.join(FROM_DSH_DIR, messageId + '.json'),
+    path.join(FROM_DSH_ARCHIVE_DIR, messageId + '.json'),
+  ]) {
+    if (fs.existsSync(candidate)) {
+      try {
+        original = JSON.parse(fs.readFileSync(candidate, 'utf8'))
+        break
+      } catch {}
+    }
+  }
+
+  const repliedAt = new Date().toISOString()
+  writeJsonAtomic(path.join(FROM_DSH_REPLIES_DIR, messageId + '.json'), {
+    id: messageId,
+    ok: true,
+    senderApp,
+    senderName,
+    replyText,
+    repliedAt,
+  })
+  const archived = archiveFromDshMessage(messageId)
+
+  const out = {
+    ok: true,
+    messageId,
+    fromSessionId: original?.fromSessionId || '',
+    fromTitle: original?.fromTitle || '',
+    originalWaitedForReply: original?.waitForReply ?? null,
+    archived,
+    repliedAt,
+  }
+  if (original && original.waitForReply === false && original.fromSessionId) {
+    out.note = `Original DSH message did not wait for a tool reply; also run "node scripts/send.mjs send ${original.fromSessionId} <reply>" if you want to wake that DSH session.`
+  }
+  console.log(JSON.stringify(out, null, 2))
+  process.exit(0)
+}
+
+if (cmd === 'ack') {
+  const messageId = assertSafeId(rest[0], 'messageId')
+  const archived = archiveFromDshMessage(messageId)
+  console.log(JSON.stringify({ ok: true, messageId, archived }, null, 2))
+  process.exit(0)
 }
 
 console.error('Unknown command:', cmd)

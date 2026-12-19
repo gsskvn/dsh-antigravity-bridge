@@ -2,6 +2,20 @@
 
 All notable changes to `dsh-antigravity-bridge` are documented in this file.
 
+## [2.0.0] - 2026-12-19
+
+### Added
+- **Full Bidirectional Communication (`DSH -> External Agent`)**:
+  - Built-in DSH native tool **`send_to_antigravity`** registered automatically in DSH (zero external dependencies; optionally disableable via `enableReverseTool: false` in `bridge.local.json`, plugin config, or `DSH_ANTIGRAVITY_BRIDGE_REVERSE=false`).
+  - Smart presence detection (`listener.json` heartbeat): when an external agent is actively listening, `send_to_antigravity` automatically waits for and returns the reply in the same DSH turn; when offline, messages are safely queued in `from-dsh/` and return immediately without blocking DSH.
+  - New CLI commands in `scripts/send.mjs`:
+    - `listen`: lightweight real-time watcher (`fs.watch` + fallback poll) that exits with JSON as soon as a DSH agent sends a message, enabling instant background wakeup in Antigravity / Claude Code / Codex / Cursor.
+    - `inbox`: inspect unread messages queued by DSH agents while offline.
+    - `reply <messageId> <text>`: deliver a reply directly back to a waiting `send_to_antigravity` call and archive the message.
+    - `ack <messageId>`: archive fire-and-forget DSH notifications.
+  - Native DSH tool result card (`presentResult`) for clean UI feedback.
+- Expanded automated test suite (`test/bridge.test.mjs`, 6/6 passing) covering offline queueing, optional tool disable, and full live duplex `listen` / `reply` handshakes.
+
 ## [1.1.0] - 2026-12-14
 
 ### Added

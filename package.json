@@ -1,7 +1,7 @@
 {
   "name": "dsh-antigravity-bridge",
-  "version": "1.1.0",
-  "description": "Zero-dependency local bridge plugin connecting external AI agents (Google Antigravity, Claude Code, Codex, Cursor, etc.) to DeepSeek Harness (DSH) live sessions.",
+  "version": "2.0.0",
+  "description": "Zero-dependency bidirectional local bridge plugin connecting external AI agents (Google Antigravity, Claude Code, Codex, Cursor, etc.) and DeepSeek Harness (DSH) live sessions.",
   "keywords": [
     "deepseek",
     "deepseek-harness",
