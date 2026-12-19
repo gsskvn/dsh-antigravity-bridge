@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "DSH Proactive Callout (send_to_antigravity)",
+    "description": "Registers the send_to_antigravity tool so any existing DSH session can proactively message external agents and receive replies. Toggle off anytime to switch back to strict one-way mode."
+  }
+}

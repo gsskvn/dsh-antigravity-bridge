@@ -97,7 +97,7 @@ node scripts/send.mjs reply <messageId> "Looks good, patch applied!"
 node scripts/send.mjs inbox
 ```
 
-> **Optional one-way mode**: The built-in `send_to_antigravity` tool is enabled by default with zero extra plugins required. To disable it and keep strict one-way delivery, set `"enableReverseTool": false` in `bridge.local.json` (or `DSH_ANTIGRAVITY_BRIDGE_REVERSE=false`).
+> **Visible native UI toggle**: Inside DSH Plugin Manager under **Included Components**, `dsh-antigravity-bridge` exposes two independent toggles — **Antigravity Bridge (Main Channel)** and **DSH Proactive Callout (`send_to_antigravity`)**. Toggle the reverse component off anytime in the UI to hot-unload `send_to_antigravity` and return to strict one-way mode (or set `"enableReverseTool": false` in `bridge.local.json`).
 
 See [AGENT_SKILL.md](./AGENT_SKILL.md) for a drop-in instruction guide you can give to Antigravity, Claude Code, Codex, or Cursor.
 

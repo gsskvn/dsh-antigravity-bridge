@@ -2,6 +2,12 @@
 
 All notable changes to `dsh-antigravity-bridge` are documented in this file.
 
+## [2.0.1] - 2026-12-19
+
+### Improved
+- **Visible native UI toggle in DSH Plugin Manager**: Split the reverse channel (`send_to_antigravity` tool) into a dedicated subpath component (`dsh-antigravity-bridge/reverse`) in `cordis.patch.yml` with localized Chinese/English titles, descriptions (`locale/*.json`, `reverse/locale/*.json`), and a custom reverse-channel icon (`reverse/icon.svg`).
+- Users can now toggle **外部 Agent 桥接（主通道）** and **DSH 主动呼叫外部 Agent（反向通道）** independently with one click directly inside DSH Plugin Manager's「包含的组件」section (instant hot-load/hot-unload, no config editing needed).
+
 ## [2.0.0] - 2026-12-19
 
 ### Added

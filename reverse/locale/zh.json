@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "DSH 主动呼叫外部 Agent（反向通道）",
+    "description": "为 DSH 会话注册 send_to_antigravity 原生工具，让任意现有 DSH 会话都能主动给外部 Agent 发消息并拿回回复。关闭此开关即可切回纯单向模式。"
+  }
+}

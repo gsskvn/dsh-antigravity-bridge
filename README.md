@@ -174,7 +174,7 @@ node scripts/send.mjs send <sessionId> "你好！请帮我只读核对一下当�
 
 - **实时双工模式**：外部 Agent 在后台运行 `node scripts/send.mjs listen` 后，会写入 `listener.json` 在线心跳；此时 DSH 里的任意 Agent 调用 `send_to_antigravity`，外部 Agent 会立刻收到来信并被唤醒，随后通过 `node scripts/send.mjs reply <messageId> "<回复>"` 直接把结果传回 DSH 当轮对话。
 - **离线防丢模式**：如果外部 Agent 当时未开启 `listen`，`send_to_antigravity` 会把消息安全存入 `from-dsh/` 未读信箱并立即返回，不会阻塞 DSH；等外部 Agent 上线运行 `inbox` 或 `listen` 时即可收取。
-- **按需开关（可选单向模式）**：如果你只想保留“外部 -> DSH”单向通信、不想向 DSH 模型暴露任何工具，可在 `bridge.local.json` 中设置 `"enableReverseTool": false`（或设置环境变量 `DSH_ANTIGRAVITY_BRIDGE_REVERSE=false`）即可完全关闭。
+- **插件页可视化一键开关**：在 DSH 插件详情页的**「包含的组件」**中会直接显示两个独立组件开关——**外部 Agent 桥接（主通道）** 与 **DSH 主动呼叫外部 Agent（反向通道）**。随时在界面里一键关闭反向通道即可热卸载 `send_to_antigravity` 工具、切回纯单向模式，无需改任何配置文件（也仍支持 `bridge.local.json` 的 `"enableReverseTool": false` 或环境变量 `DSH_ANTIGRAVITY_BRIDGE_REVERSE=false`）。
 
 ---
 
@@ -287,8 +287,12 @@ sequenceDiagram
 ```text
 dsh-antigravity-bridge/
 ├── lib/
-│   ├── index.js          # Host 端插件：邮箱轮询、会话解析、relay 投递、回复收集
+│   ├── index.js          # 主通道 Host 插件：邮箱轮询、会话解析、relay 投递、回复收集
+│   ├── reverse.js        # 反向通道 Host 组件（可独立开关）：注册 send_to_antigravity 工具
+│   ├── shared.js         # 共享邮箱路径解析、原子写入与在线心跳检测
 │   └── client.js         # Client 端插件：剥离协议头并渲染外部 Agent 专属 UI 卡片
+├── locale/               # 主通道中英文组件元信息
+├── reverse/              # 反向通道专属图标与中英文组件元信息
 ├── scripts/
 │   └── send.mjs          # 零依赖 CLI 客户端（ping / list / send / wait / recent / inbox / listen / reply / ack / status）
 ├── test/

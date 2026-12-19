@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "外部 Agent 桥接（主通道）",
+    "description": "让 Google Antigravity、Claude Code、Codex、Cursor 等外部 Agent 主动给 DSH 活跃/离线会话发消息、渲染专属卡片并自动拿回回复。"
+  }
+}

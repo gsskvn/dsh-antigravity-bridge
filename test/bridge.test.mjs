@@ -4,6 +4,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { apply, resolveMailboxDir, resolveReverseToolEnabled } from '../lib/index.js'
+import { apply as applyReverse } from '../lib/reverse.js'
 
 function sleep(ms) {
   return new Promise((r) => setTimeout(r, ms))
@@ -587,10 +588,10 @@ test('bidirectional send_to_antigravity tool supports offline queueing, optional
     get: () => undefined,
     effect() {},
   }
-  apply(disabledCtx, { mailboxDir: tmpRoot, enableReverseTool: false })
+  applyReverse(disabledCtx, { mailboxDir: tmpRoot, enableReverseTool: false })
   assert.equal(disabledTools.length, 0)
 
-  // Now mount with reverse tool enabled via ctx.inject(['tools'], ...)
+  // Now mount independent reverse component with tools service
   const registeredTools = new Map()
   const cleanups = []
   const ctx = {
@@ -607,23 +608,19 @@ test('bidirectional send_to_antigravity tool supports offline queueing, optional
         }))
       },
     },
-    inject(deps, fn) {
-      if (deps.includes('tools')) {
-        fn({
-          tools: {
-            register(tool) {
-              registeredTools.set(tool.name, tool)
-              return () => registeredTools.delete(tool.name)
-            },
-          },
-          effect(cb) {
-            const d = cb()
-            if (typeof d === 'function') cleanups.push(d)
-          },
-        })
-      }
+    tools: {
+      register(tool) {
+        registeredTools.set(tool.name, tool)
+        return () => registeredTools.delete(tool.name)
+      },
+      get(name) {
+        return registeredTools.get(name)
+      },
     },
-    get: () => undefined,
+    get(svc) {
+      if (svc === 'tools') return this.tools
+      return undefined
+    },
     effect(cb) {
       const d = cb()
       if (typeof d === 'function') cleanups.push(d)
@@ -633,7 +630,7 @@ test('bidirectional send_to_antigravity tool supports offline queueing, optional
     },
   }
 
-  apply(ctx, { mailboxDir: tmpRoot, enableReverseTool: true })
+  applyReverse(ctx, { mailboxDir: tmpRoot, enableReverseTool: true })
   try {
     const tool = registeredTools.get('send_to_antigravity')
     assert.ok(tool, 'send_to_antigravity tool should be registered')
