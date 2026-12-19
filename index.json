@@ -1,0 +1,93 @@
+{
+  "format": 1,
+  "title": {
+    "en": "DSH Multi-Agent Bridge Index",
+    "zh": "DSH 多 Agent 协作桥插件索引"
+  },
+  "description": {
+    "en": "Official plugin index for dsh-multi-agent-bridge (cross-app relay + built-in DSH internal peer chat + brand-colored auto-expanding cards).",
+    "zh": "dsh-multi-agent-bridge 官方插件索引（跨软件协作桥 + DSH 内部会话互聊 + 四色阵营自动展开卡片）。"
+  },
+  "metadata": {
+    "categories": {
+      "collaboration": {
+        "title": {
+          "en": "Multi-Agent Collaboration",
+          "zh": "多 Agent 协作"
+        }
+      }
+    },
+    "labels": {
+      "zero-deps": {
+        "title": {
+          "en": "Zero Dependencies",
+          "zh": "零外部依赖"
+        }
+      },
+      "cross-app": {
+        "title": {
+          "en": "Cross-App Bridge",
+          "zh": "跨软件桥接"
+        }
+      },
+      "peer-chat": {
+        "title": {
+          "en": "DSH Peer Chat",
+          "zh": "DSH 内部互聊"
+        }
+      }
+    },
+    "sortKeys": {}
+  },
+  "plugins": [
+    {
+      "name": "dsh-multi-agent-bridge",
+      "title": {
+        "en": "DSH Multi-Agent Bridge",
+        "zh": "DSH 多 Agent 协作桥"
+      },
+      "description": {
+        "en": "Zero-dependency 3-in-1 multi-agent bridge for DeepSeek Harness (DSH): connect Antigravity, Claude Code, Codex & Cursor to live/offline DSH sessions, built-in DSH internal peer chat with synchronous reply capture & deadlock guard, opt-in two-way callout, and 4-color auto-expanding cards.",
+        "zh": "零依赖三合一多 Agent 协作中枢：同时打通外部软件（Antigravity / Claude Code / Codex / Cursor）与 DSH 跨软件实时协作、DSH 内部会话同步互聊（默认直取回复 + 防死锁）、可选反向呼叫及四色阵营自动展开聊天卡片。"
+      },
+      "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4IiBmaWxsPSJub25lIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYmciIHgxPSIxMiIgeTE9IjgiIHgyPSIxMTYiIHkyPSIxMjAiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iIzRGNDZFNSIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjU1JSIgc3RvcC1jb2xvcj0iIzYzNjZGMSIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiMwRUE1RTkiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImJyaWRnZSIgeDE9IjI4IiB5MT0iNjQiIHgyPSIxMDAiIHkyPSI2NCIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjRTBFN0ZGIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iNTAlIiBzdG9wLWNvbG9yPSIjRkZGRkZGIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iI0JBRTZGRCIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHJlY3QgeD0iNiIgeT0iNiIgd2lkdGg9IjExNiIgaGVpZ2h0PSIxMTYiIHJ4PSIyOCIgZmlsbD0idXJsKCNiZykiLz4KICA8IS0tIEJyaWRnZSBhcmNoIC0tPgogIDxwYXRoIGQ9Ik0yOCA3NCBDNDQgNDIsIDg0IDQyLCAxMDAgNzQiIHN0cm9rZT0idXJsKCNicmlkZ2UpIiBzdHJva2Utd2lkdGg9IjciIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgZmlsbD0ibm9uZSIvPgogIDxwYXRoIGQ9Ik0zNiA4MiBIOTIiIHN0cm9rZT0iI0ZGRkZGRiIgc3Ryb2tlLW9wYWNpdHk9IjAuODgiIHN0cm9rZS13aWR0aD0iNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPCEtLSBMZWZ0IG5vZGUgKEFudGlncmF2aXR5IC8gRXh0ZXJuYWwgQWdlbnQpIC0tPgogIDxjaXJjbGUgY3g9IjMwIiBjeT0iNzYiIHI9IjExIiBmaWxsPSIjRkZGRkZGIi8+CiAgPGNpcmNsZSBjeD0iMzAiIGN5PSI3NiIgcj0iNSIgZmlsbD0iIzRGNDZFNSIvPgogIDwhLS0gUmlnaHQgbm9kZSAoRFNIKSAtLT4KICA8Y2lyY2xlIGN4PSI5OCIgY3k9Ijc2IiByPSIxMSIgZmlsbD0iI0ZGRkZGRiIvPgogIDxjaXJjbGUgY3g9Ijk4IiBjeT0iNzYiIHI9IjUiIGZpbGw9IiMwRUE1RTkiLz4KICA8IS0tIFNwYXJrbGUgc3RhciBhdCBhcGV4IC0tPgogIDxwYXRoIGQ9Ik02NCAyNiBMNjcuMiAzNS44IEw3NyAzOSBMNjcuMiA0Mi4yIEw2NCA1MiBMNjAuOCA0Mi4yIEw1MSAzOSBMNjAuOCAzNS44IFoiIGZpbGw9IiNGRkZGRkYiLz4KPC9zdmc+Cg==",
+      "author": "gsskvn",
+      "homepage": "https://github.com/gsskvn/dsh-antigravity-bridge#readme",
+      "repository": {
+        "url": "https://github.com/gsskvn/dsh-antigravity-bridge"
+      },
+      "metadata": {
+        "category": "collaboration",
+        "keywords": [
+          "deepseek-harness",
+          "dsh-plugin",
+          "antigravity",
+          "gemini",
+          "claude-code",
+          "codex",
+          "peer-chat",
+          "multi-agent"
+        ],
+        "labels": [
+          "zero-deps",
+          "cross-app",
+          "peer-chat"
+        ]
+      },
+      "versions": [
+        {
+          "version": "2.2.0",
+          "publishTimestamp": 1797697669,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/gsskvn/dsh-antigravity-bridge.git",
+            "commit": "7ce49e3269c592fe819003428d6bfa7e5fe026f7"
+          },
+          "engines": {
+            "dsh": ">=0.3.0-rc.1 <0.4.0"
+          }
+        }
+      ]
+    }
+  ]
+}
