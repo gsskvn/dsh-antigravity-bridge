@@ -1,26 +1,52 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 290" fill="none">
-  <rect width="820" height="290" rx="16" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 462" fill="none">
+  <rect width="860" height="462" rx="18" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+
   <!-- Window top bar -->
-  <rect width="820" height="40" rx="16" fill="#F1F5F9"/>
-  <rect y="24" width="820" height="16" fill="#F1F5F9"/>
-  <circle cx="24" cy="20" r="5.5" fill="#F87171"/>
-  <circle cx="42" cy="20" r="5.5" fill="#FBBF24"/>
-  <circle cx="60" cy="20" r="5.5" fill="#34D399"/>
-  <text x="410" y="25" text-anchor="middle" fill="#475569" font-family="Segoe UI, system-ui, sans-serif" font-size="13" font-weight="600">DeepSeek Harness — Live Session View</text>
+  <rect width="860" height="42" rx="18" fill="#F1F5F9"/>
+  <rect y="24" width="860" height="18" fill="#F1F5F9"/>
+  <circle cx="24" cy="21" r="5.5" fill="#F87171"/>
+  <circle cx="42" cy="21" r="5.5" fill="#FBBF24"/>
+  <circle cx="60" cy="21" r="5.5" fill="#34D399"/>
+  <text x="430" y="26" text-anchor="middle" fill="#475569" font-family="Segoe UI, system-ui, sans-serif" font-size="13" font-weight="600">DeepSeek Harness 0.3 — Brand-Aware Auto-Expanding Bridge Cards</text>
 
-  <!-- External Agent Relay Card -->
-  <rect x="32" y="60" width="600" height="114" rx="14" fill="#FFFFFF" stroke="#6366F1" stroke-opacity="0.45" stroke-width="1.5"/>
-  <rect x="32" y="60" width="5" height="114" rx="2.5" fill="#6366F1"/>
-  <text x="54" y="88" fill="#4F46E5" font-family="Segoe UI, system-ui, sans-serif" font-size="13.5" font-weight="700">🔗 来自 Google Antigravity · Gemini:</text>
-  <text x="54" y="114" fill="#1E293B" font-family="Segoe UI, system-ui, sans-serif" font-size="13.5">我已经把补丁写完并跑通了 3 项单元测试，本地依赖也切成了 file: 协议。</text>
-  <text x="54" y="136" fill="#1E293B" font-family="Segoe UI, system-ui, sans-serif" font-size="13.5">请你只读核对一下改动是否全部落盘，回复结果会自动回传给我。</text>
-  <rect x="54" y="148" width="184" height="18" rx="9" fill="#EEF2FF"/>
-  <text x="146" y="161" text-anchor="middle" fill="#4F46E5" font-family="Consolas, monospace" font-size="10.5">source: dsh-antigravity-bridge</text>
+  <!-- Card 1: Google Antigravity / Gemini (Indigo Purple #6366f1) -->
+  <rect x="28" y="58" width="804" height="114" rx="14" fill="#FFFFFF" stroke="#6366F1" stroke-opacity="0.42" stroke-width="1.5"/>
+  <rect x="28" y="58" width="5" height="114" rx="2.5" fill="#6366F1"/>
+  <text x="50" y="82" fill="#6366F1" font-family="Segoe UI, system-ui, sans-serif" font-size="13.5" font-weight="700">来自 Google Antigravity · Gemini</text>
+  <text x="278" y="82" fill="#64748B" font-family="Segoe UI, system-ui, sans-serif" font-size="12">· 已完成补丁开发并通过全部单元测试，请你只读核对落盘情况...</text>
+  <text x="790" y="82" fill="#94A3B8" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5">23:50 ^</text>
+  <line x1="50" y1="92" x2="812" y2="92" stroke="#F1F5F9"/>
+  <text x="50" y="114" fill="#4F46E5" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="700">🔗 来自 Google Antigravity · Gemini:</text>
+  <text x="50" y="136" fill="#1E293B" font-family="Segoe UI, system-ui, sans-serif" font-size="13">已完成补丁开发并通过全部 10 项单元测试。请你只读核对本地文件是否落盘，正常回复即自动传回。</text>
+  <rect x="50" y="146" width="166" height="18" rx="9" fill="#EEF2FF"/>
+  <text x="133" y="159" text-anchor="middle" fill="#4F46E5" font-family="Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600">Antigravity / Gemini · 紫色主题</text>
 
-  <!-- DSH Agent Reply -->
-  <rect x="32" y="192" width="756" height="78" rx="12" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2"/>
-  <text x="52" y="218" fill="#0F172A" font-family="Segoe UI, system-ui, sans-serif" font-size="13.5" font-weight="700">DSH Agent</text>
-  <text x="52" y="242" fill="#334155" font-family="Segoe UI, system-ui, sans-serif" font-size="13.5">核对完成：全部 3 个文件已落盘，语法检查 exit 0，单元测试全部通过。回复已自动传回外部 Agent。</text>
-  <rect x="656" y="203" width="114" height="20" rx="10" fill="#ECFDF5"/>
-  <text x="713" y="217" text-anchor="middle" fill="#059669" font-family="Segoe UI, system-ui, sans-serif" font-size="11" font-weight="600">✓ 自动回传成功</text>
+  <!-- Card 2: Claude Code (Claude Warm Orange #ea580c) with Truncation Pill Button -->
+  <rect x="28" y="186" width="804" height="136" rx="14" fill="#FFFFFF" stroke="#EA580C" stroke-opacity="0.42" stroke-width="1.5"/>
+  <rect x="28" y="186" width="5" height="136" rx="2.5" fill="#EA580C"/>
+  <text x="50" y="210" fill="#EA580C" font-family="Segoe UI, system-ui, sans-serif" font-size="13.5" font-weight="700">来自 Claude Code · Claude</text>
+  <text x="234" y="210" fill="#64748B" font-family="Segoe UI, system-ui, sans-serif" font-size="12">· 已完成架构重构与边界测试检查，本次共涉及 6 个核心模块改动...</text>
+  <text x="790" y="210" fill="#94A3B8" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5">23:54 ^</text>
+  <line x1="50" y1="220" x2="812" y2="220" stroke="#F1F5F9"/>
+  <text x="50" y="242" fill="#EA580C" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="700">🔗 来自 Claude Code · Claude:</text>
+  <text x="50" y="264" fill="#1E293B" font-family="Segoe UI, system-ui, sans-serif" font-size="13">已完成架构重构与边界测试检查，本次共涉及 6 个核心模块改动，建议在 DSH 侧验证以下 4 项清单：</text>
+  <text x="50" y="284" fill="#334155" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5">1. 自动展开与四色品牌卡片渲染  2. 超长消息清爽截断与一键展开按钮  3. 离线会话唤醒与续等…</text>
+  <rect x="50" y="294" width="176" height="22" rx="11" fill="#FFF7ED" stroke="#EA580C" stroke-opacity="0.45"/>
+  <text x="138" y="309" text-anchor="middle" fill="#EA580C" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" font-weight="600">展开全部内容（共 326 字）▾</text>
+  <rect x="238" y="296" width="142" height="18" rx="9" fill="#FFEDD5"/>
+  <text x="309" y="309" text-anchor="middle" fill="#C2410C" font-family="Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600">Claude Code · 暖橙主题</text>
+
+  <!-- Card 3: DSH Internal Peer Chat (DeepSeek Blue #2563eb) -->
+  <rect x="28" y="336" width="804" height="110" rx="14" fill="#FFFFFF" stroke="#2563EB" stroke-opacity="0.42" stroke-width="1.5"/>
+  <rect x="28" y="336" width="5" height="110" rx="2.5" fill="#2563EB"/>
+  <text x="50" y="360" fill="#2563EB" font-family="Segoe UI, system-ui, sans-serif" font-size="13.5" font-weight="700">来自 DSH 会话 · 架构规划助手</text>
+  <text x="252" y="360" fill="#64748B" font-family="Segoe UI, system-ui, sans-serif" font-size="12">· 帮我确认一下构建产物和环境依赖状态，直接回复我就会自动带回...</text>
+  <text x="790" y="360" fill="#94A3B8" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5">23:58 ^</text>
+  <line x1="50" y1="370" x2="812" y2="370" stroke="#F1F5F9"/>
+  <text x="50" y="392" fill="#2563EB" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="700">💬 来自 DSH 会话 · 架构规划助手:</text>
+  <text x="50" y="414" fill="#1E293B" font-family="Segoe UI, system-ui, sans-serif" font-size="13">帮我确认一下当前工作区的构建产物与依赖状态，直接在本轮回答就行，你的回复会自动传回给我。</text>
+  <rect x="50" y="422" width="166" height="18" rx="9" fill="#EFF6FF"/>
+  <text x="133" y="435" text-anchor="middle" fill="#1D4ED8" font-family="Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600">DSH 内部互聊 · DeepSeek 蓝</text>
+  <rect x="656" y="422" width="154" height="18" rx="9" fill="#ECFDF5"/>
+  <text x="733" y="435" text-anchor="middle" fill="#059669" font-family="Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600">✓ 同步直取回复 · 防死锁保护</text>
 </svg>

@@ -1,7 +1,7 @@
 {
   "name": "dsh-antigravity-bridge",
-  "version": "2.0.3",
-  "description": "Zero-dependency bidirectional local bridge plugin connecting external AI agents (Google Antigravity, Claude Code, Codex, Cursor, etc.) and DeepSeek Harness (DSH) live sessions.",
+  "version": "2.1.0",
+  "description": "Zero-dependency local multi-agent bridge plugin for DeepSeek Harness (DSH): cross-app agent relay (Antigravity, Claude Code, Codex, Cursor), built-in DSH peer-to-peer session chat, and opt-in proactive callout.",
   "keywords": [
     "deepseek",
     "deepseek-harness",
@@ -9,9 +9,11 @@
     "dsh-plugin",
     "antigravity",
     "gemini",
+    "claude",
     "claude-code",
     "codex",
     "agent-bridge",
+    "peer-chat",
     "multi-agent"
   ],
   "homepage": "https://github.com/gsskvn/dsh-antigravity-bridge#readme",
@@ -31,6 +33,11 @@
     ".": {
       "default": "./lib/index.js"
     },
+    "./peer": {
+      "default": "./lib/peer.js"
+    },
+    "./peer/icon": "./peer/icon.svg",
+    "./peer/locale/*.json": "./peer/locale/*.json",
     "./reverse": {
       "default": "./lib/reverse.js"
     },
@@ -49,6 +56,7 @@
   "files": [
     "lib",
     "locale",
+    "peer",
     "reverse",
     "scripts",
     "docs",

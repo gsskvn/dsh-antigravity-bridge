@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "DSH Internal Peer Chat (On by Default)",
+    "description": "Enables independent DSH sessions to discover each other, exchange messages with synchronous full-reply capture or async handoff, auto-resume offline sessions, prevent circular deadlocks, read recent history, and render DeepSeek-blue peer cards."
+  }
+}

@@ -4,36 +4,41 @@
 
 [简体中文](./README.md) · **English**
 
-[![Release](https://img.shields.io/github/v/release/gsskvn/dsh-antigravity-bridge?color=6366f1&label=Release)](https://github.com/gsskvn/dsh-antigravity-bridge/releases/latest) [![Tests](https://github.com/gsskvn/dsh-antigravity-bridge/actions/workflows/test.yml/badge.svg)](https://github.com/gsskvn/dsh-antigravity-bridge/actions/workflows/test.yml) ![DSH Version](https://img.shields.io/badge/DSH-%3E%3D0.3.0--rc.1-0ea5e9) ![Node.js](https://img.shields.io/badge/Node.js-%3E%3D18-22c55e) ![Zero Dependencies](https://img.shields.io/badge/Dependencies-0-10b981) [![MIT License](https://img.shields.io/badge/License-MIT-blue)](./LICENSE)
+[![Release](https://img.shields.io/github/v/release/gsskvn/dsh-antigravity-bridge?color=6366f1&label=Release)](https://github.com/gsskvn/dsh-antigravity-bridge/releases/latest) [![Tests](https://img.shields.io/github/actions/workflow/status/gsskvn/dsh-antigravity-bridge/test.yml?label=Tests)](https://github.com/gsskvn/dsh-antigravity-bridge/actions/workflows/test.yml) ![Components](https://img.shields.io/badge/Components-3%20Modular-2563eb) ![DSH Version](https://img.shields.io/badge/DSH-%3E%3D0.3.0--rc.1-0ea5e9) ![Node.js](https://img.shields.io/badge/Node.js-%3E%3D18-22c55e) ![Zero Dependencies](https://img.shields.io/badge/Dependencies-0-10b981) [![MIT License](https://img.shields.io/badge/License-MIT-blue)](./LICENSE)
 
-> **Zero Dependencies · Zero Prerequisite Plugins · Zero Open Ports**  
-> Connect external AI agents (**Google Antigravity, Claude Code, Codex, Cursor**, or local scripts) directly to live **DeepSeek Harness (DSH)** sessions.
-
----
-
-## Overview
-
-**`dsh-antigravity-bridge`** is a lightweight, zero-dependency plugin for **DeepSeek Harness (DSH 0.3+)** that lets external AI agents communicate directly with your running DSH Desktop / Web sessions:
-
-- **Zero prerequisite plugins** — does not require any third-party plugins or npm packages; uses only Node.js built-ins and official DSH services.
-- **Zero open network ports** — uses an atomic local file mailbox (`inbox/` + `outbox/`), avoiding firewall prompts, port conflicts, and localhost HTTP exposure.
-- **Authentic external agent identity** — persists messages with `source.kind = "dsh-antigravity-bridge"` and `form = "relay"` (never spoofing human `user` input), rendered in DSH UI as a styled **`🔗 来自 <App> · <Sender>:`** card.
-- **Online delivery & offline session resume** — delivers immediately to active agents or resumes offline sessions via DSH's public `sessionController.resolveAgent()`, then waits for `turn/end` and returns the full assistant reply automatically.
-- **Sandbox-friendly** — configure `bridge.local.json` or `DSH_ANTIGRAVITY_BRIDGE_DIR` inside your agent's workspace so sandboxed agents can talk to DSH without privilege escalation.
-
-![DSH External Agent Relay Card Preview](https://raw.githubusercontent.com/gsskvn/dsh-antigravity-bridge/main/docs/assets/card-preview.svg)
+> **Zero Dependencies · Zero Prerequisite Plugins · Zero Open Ports · 3-in-1 Modular Multi-Agent Hub**  
+> Connect external AI agents (**Google Antigravity, Claude Code, Codex, Cursor**) with live **DeepSeek Harness (DSH)** sessions **and** let DSH sessions collaborate directly with each other—complete with synchronous full-reply capture, deadlock protection, and brand-colored auto-expanding chat cards.
 
 ---
 
-## Ecosystem Fit
+## 3 Independent Toggleable Components
 
-Different communication tools in the DSH ecosystem complement each other:
+Inside DSH Plugin Manager → **Included Components**, each capability ships as an independent module with its own icon and one-click toggle:
 
-| Scenario | Recommended Tool | Notes |
-|---|---|---|
-| **Session-to-session messaging inside DSH** | Built-in `session_send_message` or `dsh-agent-message` | Purpose-built for in-process DSH sessions with native `@session` navigation and delivery receipts |
-| **One-shot automation / CI scripts** | `dsh --profile headless` / `sdk` / `acp` | Lightweight non-UI runners for batch tasks and SDK integrations |
-| **External AI apps ↔ live DSH Desktop / Web sessions** | **`dsh-antigravity-bridge` (this plugin)** | Cross-app bridge letting Antigravity, Claude Code, Codex, or Cursor message running DSH sessions and receive replies |
+| Component | Entrypoint | Default | What It Does |
+|---|---|---|---|
+| **External Agent Bridge (Main)** | `dsh-antigravity-bridge` | **ON** | Lets Antigravity, Claude Code, Codex, Cursor, or local scripts message live/offline DSH sessions and receive full replies |
+| **DSH Internal Peer Chat** | `dsh-antigravity-bridge/peer` | **ON** | Lets independent DSH sessions discover each other, chat with **synchronous full-reply capture** or async handoff, auto-resume offline peers, prevent deadlocks, and inspect recent history |
+| **DSH Proactive Callout** | `dsh-antigravity-bridge/reverse` | **OFF** | Opt-in component registering `send_to_antigravity` so DSH sessions can proactively call out to an actively listening external agent (or queue to offline inbox) |
+
+---
+
+## Brand-Aware Auto-Expanding Cards
+
+![DSH Brand-Aware Auto-Expanding Bridge Cards Preview](https://raw.githubusercontent.com/gsskvn/dsh-antigravity-bridge/main/docs/assets/card-preview.svg)
+
+The non-destructive client UI (`lib/client.js`) automatically renders distinct brand themes for DSH `0.3.0-rc.1 / rc.2+`:
+
+- 🔵 **DeepSeek Blue (`#2563eb`)** — DSH internal peer-to-peer messages (`💬 来自 DSH 会话 · <Title>`)
+- 🟣 **Indigo Purple (`#6366f1`)** — Google Antigravity / Gemini & default external agents
+- 🟠 **Claude Warm Orange (`#ea580c`)** — Claude / Claude Code / Anthropic (auto-detected)
+- 🟢 **Emerald Green (`#10a37f`)** — Codex / OpenAI / ChatGPT (auto-detected)
+
+Additional UI refinements:
+- **Auto-expands bridge cards only**: Automatically opens incoming bridge cards so you immediately see the chat box without ever touching unrelated DSH triggers, and respects manual collapse afterward.
+- **Header single-line preview**: Displays a muted one-line message snippet right next to the colored sender title so even collapsed cards stay scannable.
+- **Smart long-message truncation**: Truncates messages longer than 4 lines or 180 characters with a brand-colored **Expand / Collapse** pill button.
+- **Dual Sent + Reply tool cards**: Sender-side tool result cards for both `dsh_message_session` and `send_to_antigravity` show both the outgoing prompt (`📤`) and incoming reply (`📥`).
 
 ---
 
@@ -41,7 +46,7 @@ Different communication tools in the DSH ecosystem complement each other:
 
 - **DeepSeek Harness (DSH)**: `>=0.3.0-rc.1 <0.4.0` (Desktop or Web profile)
 - **Node.js**: `>= 18.0.0`
-- **Third-party plugins**: None
+- **Third-party plugins / npm deps**: None
 
 ---
 
@@ -55,7 +60,7 @@ dsh plugin --profile desktop add github:gsskvn/dsh-antigravity-bridge
 dsh plugin --profile web add github:gsskvn/dsh-antigravity-bridge
 ```
 
-Or clone locally (recommended if you want to place the mailbox inside a sandboxed workspace):
+Or clone locally (recommended when configuring a sandbox-accessible mailbox inside your workspace):
 
 ```bash
 git clone https://github.com/gsskvn/dsh-antigravity-bridge.git
@@ -66,53 +71,71 @@ Fully quit and restart **DSH Desktop / Web** after installation.
 
 ---
 
-## Usage
+## Feature 1: DSH Internal Peer Chat (ON by Default)
+
+Registers three independent-session-only tools (automatically hidden from subagents, fully compatible with DSH's native `@` session reference, and zero tool-name overlap with `session_send_message` or `dsh-agent-message`):
+
+| Tool | Purpose |
+|---|---|
+| `dsh_list_sessions` | Discover non-archived independent DSH sessions with optional title/cwd/ID `query` filter and live/offline status |
+| `dsh_message_session` | Send a message to another DSH session. Defaults to **`waitForReply: true`** on `followup` (capturing the peer's full turn reply directly without needing the peer to call a tool back); supports `waitForReply: false` async handoff, `followup` / `inject` / `steer`, offline wake-up, **circular deadlock detection**, and 60s pair rate-limiting |
+| `dsh_read_session` | Read the latest 8–30 messages from a peer session without waking it, OR pass `waitTurn` / `waitMessageId` to seamlessly finish waiting for a timed-out turn |
+
+---
+
+## Feature 2: External Agent → DSH Bridge (ON by Default)
 
 ```bash
-# Verify connectivity
+# Check connectivity and component status
 node scripts/send.mjs ping
 
-# List active (non-archived, non-subagent) DSH sessions
+# List active/offline independent DSH sessions
 node scripts/send.mjs list
 
-# Send a message and wait for the full reply
+# Send from Google Antigravity (purple card) and wait for reply
 node scripts/send.mjs send <sessionId> "Please review the latest test results." \
-  --from "Google Antigravity" \
-  --sender "Gemini"
+  --from "Google Antigravity" --sender "Gemini"
 
-# Fire-and-forget without waiting
-node scripts/send.mjs send <sessionId> "Build finished." --no-wait
+# Send from Claude Code (auto-styled orange card)
+node scripts/send.mjs send <sessionId> "Please verify the refactored modules." \
+  --from "Claude Code" --sender "Claude"
 
-# Continue waiting for an in-progress turn after a timeout (or by --message-id)
+# Send from Codex (auto-styled green card)
+node scripts/send.mjs send <sessionId> "Build is green; ready for verification." \
+  --from "Codex" --sender "OpenAI Codex"
+
+# Fire-and-forget or continue waiting after a timeout
+node scripts/send.mjs send <sessionId> "Background task dispatched." --no-wait
 node scripts/send.mjs wait <sessionId> <turn> --timeout 300000
 
-# Read recent messages without triggering a new turn
+# Read recent messages without triggering a turn
 node scripts/send.mjs recent <sessionId> --limit 10
+```
 
-# Bidirectional mode: listen for proactive messages from DSH agents (`send_to_antigravity` tool)
-node scripts/send.mjs listen --from "Google Antigravity" --sender "Gemini"
+---
 
-# Reply back to a waiting DSH agent tool call (or check offline unread messages with `inbox`)
+## Feature 3: Proactive DSH → External Callout (Experimental · OFF by Default)
+
+Due to client security boundaries, external apps such as Google Antigravity do not allow external plugins to inject messages into an idle conversation. Therefore `dsh-antigravity-bridge/reverse` ships disabled by default.
+
+To opt in for real-time two-way calls:
+1. Open DSH Plugin Manager → **Included Components** → enable **DSH Proactive Callout (Experimental · Off by Default)**.
+2. Tell your external agent **"Start DSH listener"** (or run `node scripts/send.mjs listen --timeout 0`).
+3. Re-enable the listener once after restarting Antigravity; messages sent while offline queue safely in `from-dsh/` and can be fetched anytime via `node scripts/send.mjs inbox`.
+
+```bash
+node scripts/send.mjs listen --timeout 0 --from "Google Antigravity" --sender "Gemini"
 node scripts/send.mjs reply <messageId> "Looks good, patch applied!"
 node scripts/send.mjs inbox
 ```
 
-> **Experimental Two-Way Channel (Off by Default)**
->
-> Due to client security boundaries, Google Antigravity does not allow DSH or external plugins to inject messages directly into an idle conversation.
-> - **Default behavior**: Only the main channel (**External Agent → DSH → automatic reply**) is enabled by default. The reverse component (`send_to_antigravity`) ships **disabled by default** (`disabled: true` in `cordis.patch.yml`) so it adds zero unnecessary tool overhead unless you opt in.
-> - **How to opt in for real-time two-way calls**:
->   1. Open DSH Plugin Manager → **Included Components** → toggle ON **DSH Proactive Callout (Experimental · Off by Default)**.
->   2. Tell your external agent **"Start DSH listener"** (or run `node scripts/send.mjs listen`).
-> - **After restarting Antigravity**: The background listener stops when Antigravity closes, so simply say **"Start DSH listener"** once again after restarting Antigravity to reconnect real-time two-way calls (messages sent while offline queue safely in `from-dsh/`).
-
-See [AGENT_SKILL.md](./AGENT_SKILL.md) for a drop-in instruction guide you can give to Antigravity, Claude Code, Codex, or Cursor.
+See [AGENT_SKILL.md](./AGENT_SKILL.md) for a drop-in prompt guide for Antigravity, Claude Code, Codex, and Cursor.
 
 ---
 
 ## Mailbox Directory Resolution
 
-Both the Host plugin and `scripts/send.mjs` resolve the mailbox directory in this order:
+Both Host and CLI resolve the mailbox path in this order:
 
 1. `--dir <path>` CLI flag
 2. `DSH_ANTIGRAVITY_BRIDGE_DIR` environment variable
@@ -122,23 +145,9 @@ Both the Host plugin and `scripts/send.mjs` resolve the mailbox directory in thi
 
 ---
 
-## Architecture
+## Troubleshooting Note (`dsh-plugin-console`)
 
-```mermaid
-sequenceDiagram
-    participant Ext as External Agent / CLI
-    participant MB as Local Mailbox (inbox / outbox)
-    participant Host as dsh-antigravity-bridge (DSH Host)
-    participant DSH as Target DSH Session & UI
-
-    Ext->>MB: 1. atomic write inbox/<reqId>.json
-    Host->>MB: 2. poll & claim request (250ms)
-    Host->>DSH: 3. get live agent or resolveAgent()
-    Host->>DSH: 4. followup(frozenRelayMessage)
-    DSH-->>Host: 5. await matched turn/end
-    Host->>MB: 6. atomic write outbox/<reqId>.json
-    Ext->>MB: 7. read & return JSON reply
-```
+If you use `dsh-plugin-console` and see `unable to update the active tool set` after switching away from an older cross-session plugin, check `~/.dsh/plugin-console/tool-governance.json` and remove any obsolete tool names from `pinnedTools` (either clear to `[]` or pin `["dsh_list_sessions", "dsh_message_session", "dsh_read_session"]`), then reload/restart DSH.
 
 ---
 

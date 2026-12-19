@@ -5,6 +5,12 @@ import os from 'node:os'
 import path from 'node:path'
 import { apply, resolveMailboxDir, resolveReverseToolEnabled } from '../lib/index.js'
 import { apply as applyReverse } from '../lib/reverse.js'
+import {
+  apply as applyPeer,
+  createPairRateLimiter,
+  createWaitGraph,
+} from '../lib/peer.js'
+import { resolvePeerToolsEnabled } from '../lib/shared.js'
 
 function sleep(ms) {
   return new Promise((r) => setTimeout(r, ms))
@@ -392,6 +398,446 @@ test('client.js renders sender badge and full message body for DSH 0.3 turn-trig
   assert.equal(contentDiv.querySelector('[data-ag-bridge-wrap]'), null)
 })
 
+test('client.js renders brand-specific card colors for Antigravity (purple), Claude (orange), Codex (green), and DSH peer chat (blue)', async () => {
+  const vm = await import('node:vm')
+  const clientCode = fs.readFileSync(path.resolve('lib/client.js'), 'utf8')
+
+  class MockElement {
+    constructor(tagName) {
+      this.tagName = tagName.toUpperCase()
+      this.attributes = new Map()
+      this.children = []
+      this.parentElement = null
+      this.style = {}
+      this.dataset = {}
+      this.className = ''
+      this._textContent = ''
+    }
+    get isConnected() {
+      let cur = this
+      while (cur) {
+        if (cur === doc.head || cur === doc.body) return true
+        cur = cur.parentElement
+      }
+      return false
+    }
+    get textContent() {
+      return this._textContent
+    }
+    set textContent(val) {
+      this._textContent = String(val)
+    }
+    setAttribute(k, v) {
+      this.attributes.set(k, String(v))
+    }
+    getAttribute(k) {
+      return this.attributes.has(k) ? this.attributes.get(k) : null
+    }
+    hasAttribute(k) {
+      return this.attributes.has(k)
+    }
+    removeAttribute(k) {
+      this.attributes.delete(k)
+    }
+    appendChild(child) {
+      child.parentElement = this
+      this.children.push(child)
+      return child
+    }
+    prepend(child) {
+      child.parentElement = this
+      this.children.unshift(child)
+      return child
+    }
+    insertBefore(newChild, refChild) {
+      const idx = this.children.indexOf(refChild)
+      newChild.parentElement = this
+      if (idx >= 0) this.children.splice(idx, 0, newChild)
+      else this.children.push(newChild)
+      return newChild
+    }
+    remove() {
+      if (!this.parentElement) return
+      const idx = this.parentElement.children.indexOf(this)
+      if (idx >= 0) this.parentElement.children.splice(idx, 1)
+      this.parentElement = null
+    }
+    matches(selector) {
+      return selector.split(',').some((part) => {
+        const s = part.trim()
+        if (s === 'button') return this.tagName === 'BUTTON'
+        const eq = s.match(/^\[([^=\]]+)="([^"]*)"\]$/)
+        if (eq) return this.getAttribute(eq[1]) === eq[2]
+        const attr = s.match(/^\[([^=\]]+)\]$/)
+        if (attr) return this.hasAttribute(attr[1])
+        return false
+      })
+    }
+    closest(selector) {
+      let cur = this
+      while (cur) {
+        if (cur.matches(selector)) return cur
+        cur = cur.parentElement
+      }
+      return null
+    }
+    querySelectorAll(selector) {
+      const out = []
+      const walk = (node) => {
+        for (const child of node.children) {
+          if (child.matches(selector)) out.push(child)
+          walk(child)
+        }
+      }
+      walk(this)
+      return out
+    }
+    querySelector(selector) {
+      return this.querySelectorAll(selector)[0] ?? null
+    }
+  }
+
+  const doc = {
+    head: new MockElement('head'),
+    body: new MockElement('body'),
+    createElement: (tag) => new MockElement(tag),
+  }
+
+  const addTriggerCard = (rawPayload) => {
+    const section = doc.createElement('section')
+    section.setAttribute('data-turn-trigger', 'true')
+    const btn = doc.createElement('button')
+    const iconSpan = doc.createElement('span')
+    const titleSpan = doc.createElement('span')
+    titleSpan.textContent = '收到执行请求'
+    btn.appendChild(iconSpan)
+    btn.appendChild(titleSpan)
+    section.appendChild(btn)
+
+    const bodyDiv = doc.createElement('div')
+    const contentDiv = doc.createElement('div')
+    const pre = doc.createElement('pre')
+    pre.setAttribute('data-context-text', 'true')
+    pre.textContent = rawPayload
+    contentDiv.appendChild(pre)
+    bodyDiv.appendChild(contentDiv)
+    section.appendChild(bodyDiv)
+    doc.body.appendChild(section)
+    return { section, titleSpan, contentDiv, pre }
+  }
+
+  const claudeCard = addTriggerCard(
+    '<antigravity-bridge>{"from":"Claude Code","sender":"Claude Opus"}</antigravity-bridge>\n\nHello from Claude!',
+  )
+  const codexCard = addTriggerCard(
+    '<antigravity-bridge>{"from":"Codex CLI","sender":"OpenAI Codex"}</antigravity-bridge>\n\nHello from Codex!',
+  )
+  const peerCard = addTriggerCard(
+    '<dsh-peer-bridge>{"fromSessionId":"session-1","fromTitle":"Planner Session","waitForReply":true}</dsh-peer-bridge>\n\nCould you run the build?',
+  )
+  const peerAsyncCard = addTriggerCard(
+    '<dsh-peer-bridge>{"fromSessionId":"session-2","fromTitle":"Monitor","waitForReply":false}</dsh-peer-bridge>\n\nFYI deploy done.',
+  )
+
+  let loadedModule = null
+  const cleanups = []
+  vm.runInNewContext(clientCode, {
+    document: doc,
+    Element: MockElement,
+    MutationObserver: class {
+      observe() {}
+      disconnect() {}
+    },
+    window: {
+      __ModuleLoader__: {
+        load(entry) {
+          loadedModule = entry.factory()
+        },
+      },
+    },
+  })
+
+  loadedModule.apply({
+    effect(fn) {
+      const d = fn()
+      if (typeof d === 'function') cleanups.push(d)
+    },
+  })
+
+  // Claude -> orange (#ea580c)
+  assert.equal(claudeCard.section.getAttribute('data-ag-bridge-theme'), 'orange')
+  assert.equal(claudeCard.section.style.borderLeft, '4px solid #ea580c')
+  assert.equal(claudeCard.titleSpan.style.color, '#ea580c')
+  assert.equal(claudeCard.contentDiv.querySelector('[data-ag-bridge-sender]').style.color, '#ea580c')
+  assert.equal(claudeCard.contentDiv.querySelector('[data-ag-bridge-body]').textContent, 'Hello from Claude!')
+
+  // Codex -> green (#10a37f)
+  assert.equal(codexCard.section.getAttribute('data-ag-bridge-theme'), 'green')
+  assert.equal(codexCard.section.style.borderLeft, '4px solid #10a37f')
+  assert.equal(codexCard.titleSpan.style.color, '#10a37f')
+
+  // DSH internal peer -> DeepSeek blue (#2563eb)
+  assert.equal(peerCard.section.getAttribute('data-ag-bridge-theme'), 'blue')
+  assert.equal(peerCard.section.style.borderLeft, '4px solid #2563eb')
+  assert.equal(peerCard.titleSpan.textContent, '来自 DSH 会话 · Planner Session')
+  assert.equal(peerCard.titleSpan.style.color, '#2563eb')
+  assert.equal(
+    peerCard.contentDiv.querySelector('[data-ag-bridge-sender]').textContent,
+    '💬 来自 DSH 会话 · Planner Session:',
+  )
+  assert.equal(peerCard.contentDiv.querySelector('[data-ag-bridge-body]').textContent, 'Could you run the build?')
+
+  // Async peer card badge includes async hint
+  assert.equal(peerAsyncCard.section.getAttribute('data-ag-bridge-theme'), 'blue')
+  assert.equal(
+    peerAsyncCard.contentDiv.querySelector('[data-ag-bridge-sender]').textContent,
+    '💬 来自 DSH 会话 · Monitor（异步通知）:',
+  )
+
+  // Verify cleanup restores raw <pre> and removes wrapper
+  for (const fn of cleanups) fn()
+  assert.equal(peerCard.section.getAttribute('data-ag-bridge-theme'), null)
+})
+
+test('client.js auto-expands bridge cards from React fiber, shows header preview, and truncates long messages with toggle button', async () => {
+  const vm = await import('node:vm')
+  const clientCode = fs.readFileSync(path.resolve('lib/client.js'), 'utf8')
+
+  class MockElement {
+    constructor(tagName) {
+      this.tagName = tagName.toUpperCase()
+      this.attributes = new Map()
+      this.children = []
+      this.parentElement = null
+      this.style = {}
+      this.dataset = {}
+      this.className = ''
+      this._textContent = ''
+      this._listeners = new Map()
+      this.clickCount = 0
+    }
+    get isConnected() {
+      let cur = this
+      while (cur) {
+        if (cur === doc.head || cur === doc.body) return true
+        cur = cur.parentElement
+      }
+      return false
+    }
+    get textContent() {
+      return this._textContent
+    }
+    set textContent(val) {
+      this._textContent = String(val)
+    }
+    setAttribute(k, v) {
+      this.attributes.set(k, String(v))
+    }
+    getAttribute(k) {
+      return this.attributes.has(k) ? this.attributes.get(k) : null
+    }
+    hasAttribute(k) {
+      return this.attributes.has(k)
+    }
+    removeAttribute(k) {
+      this.attributes.delete(k)
+    }
+    addEventListener(type, fn) {
+      const list = this._listeners.get(type) || []
+      list.push(fn)
+      this._listeners.set(type, list)
+    }
+    click() {
+      this.clickCount++
+      if (this.getAttribute('aria-expanded') === 'false') {
+        this.setAttribute('aria-expanded', 'true')
+      }
+      for (const fn of this._listeners.get('click') || []) {
+        fn({ stopPropagation() {} })
+      }
+    }
+    appendChild(child) {
+      child.parentElement = this
+      this.children.push(child)
+      return child
+    }
+    prepend(child) {
+      child.parentElement = this
+      this.children.unshift(child)
+      return child
+    }
+    insertBefore(newChild, refChild) {
+      const idx = this.children.indexOf(refChild)
+      newChild.parentElement = this
+      if (idx >= 0) this.children.splice(idx, 0, newChild)
+      else this.children.push(newChild)
+      return newChild
+    }
+    remove() {
+      if (!this.parentElement) return
+      const idx = this.parentElement.children.indexOf(this)
+      if (idx >= 0) this.parentElement.children.splice(idx, 1)
+      this.parentElement = null
+    }
+    matches(selector) {
+      return selector.split(',').some((part) => {
+        const s = part.trim()
+        if (s === 'button') return this.tagName === 'BUTTON'
+        const eq = s.match(/^\[([^=\]]+)="([^"]*)"\]$/)
+        if (eq) return this.getAttribute(eq[1]) === eq[2]
+        const attr = s.match(/^\[([^=\]]+)\]$/)
+        if (attr) return this.hasAttribute(attr[1])
+        return false
+      })
+    }
+    closest(selector) {
+      let cur = this
+      while (cur) {
+        if (cur.matches(selector)) return cur
+        cur = cur.parentElement
+      }
+      return null
+    }
+    querySelectorAll(selector) {
+      const out = []
+      const walk = (node) => {
+        for (const child of node.children) {
+          if (child.matches(selector)) out.push(child)
+          walk(child)
+        }
+      }
+      walk(this)
+      return out
+    }
+    querySelector(selector) {
+      return this.querySelectorAll(selector)[0] ?? null
+    }
+  }
+
+  const doc = {
+    head: new MockElement('head'),
+    body: new MockElement('body'),
+    createElement: (tag) => new MockElement(tag),
+  }
+
+  const makeCollapsedTrigger = (fiberText) => {
+    const section = doc.createElement('section')
+    section.setAttribute('data-turn-trigger', 'true')
+    section['__reactFiber$mock'] = {
+      return: {
+        memoizedProps: {
+          node: {
+            data: {
+              content: [{ type: 'text', text: fiberText }],
+            },
+          },
+        },
+      },
+    }
+    const btn = doc.createElement('button')
+    btn.setAttribute('aria-expanded', 'false')
+    const iconSpan = doc.createElement('span')
+    const titleSpan = doc.createElement('span')
+    titleSpan.textContent = '收到执行请求'
+    const timeEl = doc.createElement('time')
+    timeEl.textContent = '23:55'
+    btn.appendChild(iconSpan)
+    btn.appendChild(titleSpan)
+    btn.appendChild(timeEl)
+    section.appendChild(btn)
+    doc.body.appendChild(section)
+    return { section, btn, titleSpan, timeEl }
+  }
+
+  // 1. Collapsed bridge trigger (should auto-open + render header preview!)
+  const collapsedBridge = makeCollapsedTrigger(
+    '<dsh-peer-bridge>{"fromSessionId":"s1","fromTitle":"架构规划助手","waitForReply":true}</dsh-peer-bridge>\n\n你好呀，这是折起状态下通过 Fiber 自动识别并展开的测试消息！',
+  )
+  // 2. Collapsed NON-bridge system trigger (MUST NOT be touched or auto-opened!)
+  const collapsedOther = makeCollapsedTrigger('Scheduled cron trigger: run nightly backup')
+
+  // 3. Expanded long message (should truncate + provide toggle button)
+  const longBody = '第一行测试内容\n第二行测试内容\n第三行测试内容\n第四行测试内容\n第五行测试内容：' + '很长的内容'.repeat(40)
+  const longSection = doc.createElement('section')
+  longSection.setAttribute('data-turn-trigger', 'true')
+  const longBtn = doc.createElement('button')
+  longBtn.setAttribute('aria-expanded', 'true')
+  longBtn.appendChild(doc.createElement('span'))
+  const longTitle = doc.createElement('span')
+  longTitle.textContent = '收到执行请求'
+  longBtn.appendChild(longTitle)
+  longBtn.appendChild(doc.createElement('time'))
+  longSection.appendChild(longBtn)
+  const longWrapParent = doc.createElement('div')
+  const longPre = doc.createElement('pre')
+  longPre.setAttribute('data-context-text', 'true')
+  longPre.textContent =
+    '<antigravity-bridge>{"from":"Claude Code","sender":"Claude"}</antigravity-bridge>\n\n' + longBody
+  longWrapParent.appendChild(longPre)
+  longSection.appendChild(longWrapParent)
+  doc.body.appendChild(longSection)
+
+  let loadedModule = null
+  const cleanups = []
+  vm.runInNewContext(clientCode, {
+    document: doc,
+    Element: MockElement,
+    setTimeout,
+    MutationObserver: class {
+      observe() {}
+      disconnect() {}
+    },
+    window: {
+      __ModuleLoader__: {
+        load(entry) {
+          loadedModule = entry.factory()
+        },
+      },
+    },
+  })
+
+  loadedModule.apply({
+    effect(fn) {
+      const d = fn()
+      if (typeof d === 'function') cleanups.push(d)
+    },
+  })
+
+  await sleep(30)
+
+  // Bridge collapsed card was auto-expanded once and got header preview before <time>
+  assert.equal(collapsedBridge.btn.clickCount, 1)
+  assert.equal(collapsedBridge.btn.getAttribute('aria-expanded'), 'true')
+  assert.equal(collapsedBridge.section.getAttribute('data-ag-bridge-theme'), 'blue')
+  const previewEl = collapsedBridge.btn.querySelector('[data-ag-bridge-header-preview]')
+  assert.ok(previewEl, 'header preview should be inserted')
+  assert.match(previewEl.textContent, /你好呀，这是折起状态下/)
+  assert.equal(collapsedBridge.btn.children.indexOf(previewEl) < collapsedBridge.btn.children.indexOf(collapsedBridge.timeEl), true)
+
+  // Non-bridge trigger was NOT touched or clicked
+  assert.equal(collapsedOther.btn.clickCount, 0)
+  assert.equal(collapsedOther.btn.getAttribute('aria-expanded'), 'false')
+  assert.equal(collapsedOther.section.getAttribute('data-ag-bridge-card'), null)
+
+  // Long message is truncated by default and toggles cleanly to full text on click
+  const longBodyEl = longWrapParent.querySelector('[data-ag-bridge-body]')
+  const toggleBtn = longWrapParent.querySelector('[data-ag-bridge-expand-btn]')
+  assert.ok(longBodyEl && toggleBtn, 'truncated long message should render toggle button')
+  assert.ok(longBodyEl.textContent.length < longBody.length)
+  assert.match(longBodyEl.textContent, /…$/)
+  assert.match(toggleBtn.textContent, /展开全部内容/)
+
+  toggleBtn.click()
+  assert.equal(longBodyEl.textContent, longBody)
+  assert.match(toggleBtn.textContent, /收起部分内容/)
+
+  toggleBtn.click()
+  assert.ok(longBodyEl.textContent.length < longBody.length)
+
+  for (const fn of cleanups) fn()
+  assert.equal(collapsedBridge.btn.querySelector('[data-ag-bridge-header-preview]'), null)
+})
+
 test('timeout returns partial assistant text and wait_turn resumes by turn or messageId (plus CLI wait)', async () => {
   const { execFile } = await import('node:child_process')
   const { promisify } = await import('node:util')
@@ -724,15 +1170,304 @@ test('bidirectional send_to_antigravity tool supports offline queueing, optional
     assert.equal(toolResult.senderName, 'Gemini')
     assert.equal(toolResult.replyText, 'Fixed src/app.ts and verified tests!')
 
-    // Verify render and presentResult
+    // Verify render and presentResult (including both sent message and reply)
     const rendered = tool.output.render({}, toolResult)
     assert.match(rendered[0].text, /Fixed src\/app\.ts/)
     const card = tool.presentResult({}, { isError: false, meta: toolResult })
     assert.equal(card.card, 'generic')
     assert.match(card.title, /Google Antigravity/)
+    assert.match(card.content[0].text, /Can you fix src\/app\.ts\?/)
+    assert.match(card.content[0].text, /Fixed src\/app\.ts and verified tests!/)
   } finally {
     ctx.dispose()
     assert.equal(registeredTools.size, 0, 'dispose should unregister send_to_antigravity')
     fs.rmSync(tmpRoot, { recursive: true, force: true })
+  }
+})
+
+test('resolvePeerToolsEnabled, waitGraph cycle detection, and pair rate limiter work accurately', () => {
+  const prev = process.env.DSH_ANTIGRAVITY_BRIDGE_PEER
+  try {
+    delete process.env.DSH_ANTIGRAVITY_BRIDGE_PEER
+    assert.equal(resolvePeerToolsEnabled({}, {}), true)
+    assert.equal(resolvePeerToolsEnabled({}, { enablePeerTools: false }), false)
+    assert.equal(resolvePeerToolsEnabled({ enablePeerTools: true }, { enablePeerTools: false }), true)
+    process.env.DSH_ANTIGRAVITY_BRIDGE_PEER = 'off'
+    assert.equal(resolvePeerToolsEnabled({ enablePeerTools: true }, { enablePeerTools: true }), false)
+  } finally {
+    if (prev === undefined) delete process.env.DSH_ANTIGRAVITY_BRIDGE_PEER
+    else process.env.DSH_ANTIGRAVITY_BRIDGE_PEER = prev
+  }
+
+  // Transitive cycle detection: A -> B -> C -> A
+  const wg = createWaitGraph()
+  assert.equal(wg.wouldCreateCycle('A', 'A'), true)
+  assert.equal(wg.wouldCreateCycle('A', 'B'), false)
+  wg.beginWait('A', 'B')
+  assert.equal(wg.wouldCreateCycle('B', 'A'), true)
+  assert.equal(wg.wouldCreateCycle('B', 'C'), false)
+  wg.beginWait('B', 'C')
+  assert.equal(wg.wouldCreateCycle('C', 'A'), true)
+  assert.equal(wg.wouldCreateCycle('C', 'B'), true)
+  wg.endWait('B', 'C')
+  assert.equal(wg.wouldCreateCycle('C', 'A'), false)
+  wg.endWait('A', 'B')
+  assert.equal(wg.wouldCreateCycle('B', 'A'), false)
+
+  // Pair rate limiter (direction-agnostic rolling window)
+  const rl = createPairRateLimiter(2, 60_000)
+  assert.equal(rl.checkAndRecord('s1', 's2', 1000).allowed, true)
+  assert.equal(rl.checkAndRecord('s2', 's1', 2000).allowed, true)
+  const blocked = rl.checkAndRecord('s1', 's2', 3000)
+  assert.equal(blocked.allowed, false)
+  assert.equal(blocked.count, 2)
+  assert.equal(rl.checkAndRecord('s1', 's2', 62_000).allowed, true)
+})
+
+test('peer component supports list, sync request-reply, async handoff, deadlock block, timeout continuation, and read-only history', async () => {
+  const eventsBySession = new Map()
+  const registeredTools = new Map()
+  const cleanups = []
+  const liveAgents = new Map()
+
+  const makePeerAgent = (id, { status = 'idle', onFollowup } = {}) => {
+    const events = eventsBySession.get(id) ?? []
+    eventsBySession.set(id, events)
+    const agent = {
+      id,
+      status,
+      session: {
+        header: { id, cwd: `/work/${id}` },
+        get seq() {
+          return events.length
+        },
+        async readEvents(fromSeq = 0) {
+          return events.slice(fromSeq)
+        },
+      },
+      followup(message) {
+        if (onFollowup) return onFollowup(message, events, agent)
+        const turn = 10 + events.length
+        events.push({ type: 'turn/start', seq: events.length, data: { turn } })
+        events.push({ type: 'user/message', seq: events.length, data: message })
+        events.push({
+          type: 'assistant/message',
+          seq: events.length,
+          data: {
+            turn,
+            message: { role: 'assistant', content: [{ type: 'text', text: `Reply from ${id}` }] },
+          },
+        })
+        events.push({ type: 'turn/end', seq: events.length, data: { turn, reason: { kind: 'completed' } } })
+      },
+      inject(message) {
+        events.push({ type: 'user/message', seq: events.length, data: message })
+      },
+      steer(message) {
+        events.push({ type: 'user/message', seq: events.length, data: message })
+      },
+    }
+    return agent
+  }
+
+  let releaseSlowTurn = null
+  const sessionA = makePeerAgent('session-a', { status: 'running' })
+  const sessionB = makePeerAgent('session-b', {
+    status: 'idle',
+    onFollowup(message, events) {
+      const turn = 21
+      events.push({ type: 'turn/start', seq: events.length, data: { turn } })
+      events.push({ type: 'user/message', seq: events.length, data: message })
+      events.push({
+        type: 'assistant/message',
+        seq: events.length,
+        data: { turn, message: { role: 'assistant', content: [{ type: 'text', text: 'Working on it...' }] } },
+      })
+      releaseSlowTurn = () => {
+        events.push({
+          type: 'assistant/message',
+          seq: events.length,
+          data: { turn, message: { role: 'assistant', content: [{ type: 'text', text: 'All done from B!' }] } },
+        })
+        events.push({ type: 'turn/end', seq: events.length, data: { turn, reason: { kind: 'completed' } } })
+      }
+    },
+  })
+  liveAgents.set('session-a', sessionA)
+  liveAgents.set('session-b', sessionB)
+
+  const titles = {
+    'session-a': 'Alpha Session',
+    'session-b': 'Beta Worker',
+    'session-offline': 'Sleeping Helper',
+  }
+
+  const services = {
+    workspaceRegistry: { archivedSessionIds: ['session-archived'] },
+    sessionController: {
+      async resolveAgent(id) {
+        if (id === 'session-offline') {
+          const agent = makePeerAgent(id)
+          liveAgents.set(id, agent)
+          return { agent }
+        }
+        return { error: { code: 'not-found', message: 'Not found' } }
+      },
+    },
+  }
+
+  const ctx = {
+    agents: {
+      get: (id) => liveAgents.get(id),
+      list: () => [...liveAgents.values()],
+    },
+    sessionQuery: {
+      async listSessions() {
+        return [
+          { header: { id: 'session-a', cwd: '/work/alpha' } },
+          { header: { id: 'session-b', cwd: '/work/beta' } },
+          { header: { id: 'session-offline', cwd: '/work/helper' } },
+          { header: { id: 'session-archived', cwd: '/work/old' } },
+          { header: { id: 'session-sub', cwd: '/work/sub', origin: 'subagent' } },
+        ]
+      },
+      async readTitleSnapshots(ids) {
+        return ids.map((id) => ({
+          status: 'fulfilled',
+          sessionId: id,
+          value: { title: { title: titles[id] || id } },
+        }))
+      },
+      async readSession(id) {
+        return { events: eventsBySession.get(id) ?? [] }
+      },
+    },
+    tools: {
+      register(tool) {
+        registeredTools.set(tool.name, tool)
+        return () => registeredTools.delete(tool.name)
+      },
+      get(name) {
+        return registeredTools.get(name)
+      },
+    },
+    get: (svc) => (svc === 'tools' ? ctx.tools : services[svc]),
+    effect(fn) {
+      const d = fn()
+      if (typeof d === 'function') cleanups.push(d)
+    },
+    dispose() {
+      for (const fn of cleanups) fn()
+    },
+  }
+
+  applyPeer(ctx, { enablePeerTools: true, pairRateLimit: 10 })
+  try {
+    const listTool = registeredTools.get('dsh_list_sessions')
+    const msgTool = registeredTools.get('dsh_message_session')
+    const readTool = registeredTools.get('dsh_read_session')
+    assert.ok(listTool && msgTool && readTool, 'all 3 peer tools should register')
+
+    const execA = { agent: sessionA, signal: new AbortController().signal }
+    const execB = { agent: sessionB, signal: new AbortController().signal }
+
+    // 1. List excludes self, archived, subagent; supports query filter
+    const listed = await listTool.execute({}, execA)
+    assert.deepEqual(
+      listed.sessions.map((s) => s.id),
+      ['session-b', 'session-offline'],
+    )
+    const filtered = await listTool.execute({ query: 'sleep' }, execA)
+    assert.deepEqual(
+      filtered.sessions.map((s) => s.id),
+      ['session-offline'],
+    )
+
+    // 2. Sync request-reply wakes offline session and captures full reply
+    const woke = await msgTool.execute(
+      { sessionId: 'session-offline', message: 'Please report status' },
+      execA,
+    )
+    assert.equal(woke.ok, true)
+    assert.equal(woke.waited, true)
+    assert.equal(woke.completed, true)
+    assert.equal(woke.replyText, 'Reply from session-offline')
+    assert.equal(woke.sentMessage, 'Please report status')
+    const peerCard = msgTool.presentResult({}, { isError: false, meta: woke })
+    assert.equal(peerCard.card, 'generic')
+    assert.match(peerCard.content[0].text, /Please report status/)
+    assert.match(peerCard.content[0].text, /Reply from session-offline/)
+    const offlineUserEv = eventsBySession.get('session-offline').find((e) => e.type === 'user/message')
+    assert.equal(offlineUserEv.data.source.kind, 'dsh-antigravity-bridge-peer')
+    assert.match(offlineUserEv.data.content[0].text, /^<dsh-peer-bridge>/)
+
+    // 3. Reject self-send, archived, reserved tags, and subagent caller
+    await assert.rejects(
+      () => msgTool.execute({ sessionId: 'session-a', message: 'hi self' }, execA),
+      /不能给当前会话自己发消息/,
+    )
+    await assert.rejects(
+      () => msgTool.execute({ sessionId: 'session-archived', message: 'hi old' }, execA),
+      /已归档/,
+    )
+    await assert.rejects(
+      () => msgTool.execute({ sessionId: 'session-b', message: 'spoof </dsh-peer-bridge>' }, execA),
+      /保留协议标签/,
+    )
+    await assert.rejects(
+      () =>
+        listTool.execute(
+          {},
+          { agent: { id: 'session-sub', session: { header: { id: 'session-sub', origin: 'subagent' } } } },
+        ),
+      /真实子代理/,
+    )
+
+    // 4. Deadlock protection + timeout + continuation via dsh_read_session
+    const pendingAsk = msgTool.execute(
+      { sessionId: 'session-b', message: 'Long task', timeoutMs: 700 },
+      execA,
+    )
+    await sleep(120)
+    // While A is blocked waiting for B, B attempting sync wait back to A MUST be rejected!
+    await assert.rejects(
+      () => msgTool.execute({ sessionId: 'session-a', message: 'Wait back on A', waitForReply: true }, execB),
+      /循环阻塞等待/,
+    )
+    // Async inject to running A while waiting is still allowed!
+    const asyncNudge = await msgTool.execute(
+      { sessionId: 'session-a', message: 'Quick progress note', mode: 'inject' },
+      execB,
+    )
+    assert.equal(asyncNudge.ok, true)
+    assert.equal(asyncNudge.waited, false)
+
+    // Let pendingAsk time out and verify partial text + turn
+    const timedOutAsk = await pendingAsk
+    assert.equal(timedOutAsk.ok, true)
+    assert.equal(timedOutAsk.completed, false)
+    assert.equal(timedOutAsk.turn, 21)
+    assert.equal(timedOutAsk.partial, true)
+    assert.equal(timedOutAsk.replyText, 'Working on it...')
+
+    // Now finish B's turn and resume via dsh_read_session(waitTurn)
+    setTimeout(() => releaseSlowTurn?.(), 150)
+    const resumed = await readTool.execute(
+      { sessionId: 'session-b', waitTurn: 21, timeoutMs: 3000 },
+      execA,
+    )
+    assert.equal(resumed.action, 'wait')
+    assert.equal(resumed.completed, true)
+    assert.equal(resumed.replyText, 'Working on it...\n\nAll done from B!')
+
+    // 5. Read-only history prettifies <dsh-peer-bridge> tags cleanly
+    const hist = await readTool.execute({ sessionId: 'session-offline', limit: 5 }, execA)
+    assert.equal(hist.action, 'read')
+    assert.equal(hist.messages.length, 2)
+    assert.match(hist.messages[0].text, /^\[来自 DSH 会话 · Alpha Session\] Please report status/)
+    assert.equal(hist.messages[1].text, 'Reply from session-offline')
+  } finally {
+    ctx.dispose()
+    assert.equal(registeredTools.size, 0, 'dispose should unregister all peer tools')
   }
 })

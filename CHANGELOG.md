@@ -2,6 +2,29 @@
 
 All notable changes to `dsh-antigravity-bridge` are documented in this file.
 
+## [2.1.0] - 2026-12-20
+
+### Added
+- **Built-in DSH Internal Peer-to-Peer Collaboration (`dsh-antigravity-bridge/peer`, enabled by default)**:
+  - Third independent toggleable component inside DSH Plugin Manager under「包含的组件」with a custom DeepSeek-blue icon (`peer/icon.svg`) and localized Chinese/English metadata (`peer/locale/*.json`).
+  - Registers three independent-session-only tools (`host: 'independent'`, zero naming/protocol conflict with native `session_send_message` or other plugins):
+    - `dsh_list_sessions`: Discover non-archived independent DSH sessions with optional title/cwd/ID filtering and online/offline status (fully compatible with native `@` session references).
+    - `dsh_message_session`: Message another DSH session with **default synchronous full-reply capture** (`waitForReply: true` on `followup`), optional async fire-and-forget (`waitForReply: false`), `followup` / `inject` / `steer` modes, offline auto-resume via `sessionController.resolveAgent()`, **in-process circular deadlock detection** (blocks `A -> B -> A` cyclic waits), and a 60-second sliding-window pair rate limiter (default 12 messages/60s).
+    - `dsh_read_session`: Read recent messages from a peer session without waking it (prettifying bridge tags), OR pass `waitTurn` / `waitMessageId` to seamlessly finish waiting for a timed-out turn.
+- **Shared DSH Core Engine (`lib/dsh-core.js`)**: Extracted shared session discovery, offline wake-up, turn waiting, abort-signal handling, and recent history helpers used by both `lib/index.js` and `lib/peer.js`.
+- **Brand-Aware Auto-Expanding Chat Cards (`lib/client.js`)**:
+  - Automatic brand color themes for incoming messages:
+    - **DeepSeek Blue (`#2563eb`)** for DSH internal peer messages (`<dsh-peer-bridge>`)
+    - **Indigo Purple (`#6366f1`)** for Google Antigravity / Gemini & default external agents
+    - **Claude Warm Orange (`#ea580c`)** for Claude / Claude Code / Anthropic
+    - **Emerald Green (`#10a37f`)** for Codex / OpenAI / ChatGPT
+  - Auto-expands **only** verified bridge cards on arrival (read-only React fiber inspection for collapsed `TurnTriggerNodeView`, never touching unrelated DSH triggers, and respecting manual collapse afterward).
+  - Adds a clean single-line muted message preview snippet next to the colored header title so even collapsed cards remain scannable.
+  - Automatically truncates long messages (`> 4 lines` or `> 180 chars`) with a brand-colored **「展开全部内容 / 收起部分内容」** pill toggle button.
+- **Dual Sent + Reply Sender Tool Cards**: Both `dsh_message_session` (`lib/peer.js`) and `send_to_antigravity` (`lib/reverse.js`) now display both the outgoing message preview (`📤`) and received reply (`📥`) inside their DSH tool result cards.
+- **Redesigned Visuals & Documentation**: Brand-new hero banner (`docs/assets/banner.svg`), 3-color live card preview (`docs/assets/card-preview.svg`), redesigned `README.md` / `README.en.md` (100% pure Markdown for both GitHub and DSH Plugin Manager), updated `AGENT_SKILL.md`, and `dsh-plugin-console` `pinnedTools` troubleshooting guide.
+- **Expanded Unit Tests (`test/bridge.test.mjs`)**: 10/10 tests passing covering all 4 brand card colors, fiber-based auto-expand + non-bridge isolation, header preview + long-message truncation toggle, peer sync/async messaging, transitive deadlock detection, rate limiting, timeout continuation, and dual sent+reply tool cards.
+
 ## [2.0.3] - 2026-12-19
 
 ### Changed
