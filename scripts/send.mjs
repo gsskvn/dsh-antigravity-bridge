@@ -47,6 +47,9 @@ function parseArgs(argv) {
 
 function resolveMailboxDir(flagDir, localConfig) {
   if (flagDir && flagDir.trim()) return path.resolve(flagDir.trim())
+  if (process.env.DSH_MULTI_AGENT_BRIDGE_DIR?.trim()) {
+    return path.resolve(process.env.DSH_MULTI_AGENT_BRIDGE_DIR.trim())
+  }
   if (process.env.DSH_ANTIGRAVITY_BRIDGE_DIR?.trim()) {
     return path.resolve(process.env.DSH_ANTIGRAVITY_BRIDGE_DIR.trim())
   }
@@ -82,7 +85,7 @@ Options:
   --message-id <id>                 Wait by messageId (useful for "wait" when turn was still queued)
   --timeout <ms>                    Wait timeout in milliseconds (default: 300000; 0 = no limit for listen)
   --limit <n>                       Message count for "recent" (default: 10, max: 50)
-  --dir <path>                      Override mailbox directory (env: DSH_ANTIGRAVITY_BRIDGE_DIR)
+  --dir <path>                      Override mailbox directory (env: DSH_MULTI_AGENT_BRIDGE_DIR)
   -h, --help                        Show this help`)
 }
 
@@ -186,7 +189,7 @@ async function rpc(payload, timeoutMs = 15000) {
     await sleep(200)
   }
   throw new Error(
-    `Timed out waiting for DSH bridge response in ${MAILBOX_DIR}. Make sure DSH Desktop/Web is running with dsh-antigravity-bridge loaded.`,
+    `Timed out waiting for DSH bridge response in ${MAILBOX_DIR}. Make sure DSH Desktop/Web is running with dsh-multi-agent-bridge loaded.`,
   )
 }
 

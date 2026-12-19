@@ -1,8 +1,8 @@
 - insert:
     - id: antigravity-bridge
-      name: 'dsh-antigravity-bridge'
+      name: 'dsh-multi-agent-bridge'
     - id: antigravity-bridge-peer
-      name: 'dsh-antigravity-bridge/peer'
+      name: 'dsh-multi-agent-bridge/peer'
     - id: antigravity-bridge-reverse
-      name: 'dsh-antigravity-bridge/reverse'
+      name: 'dsh-multi-agent-bridge/reverse'
       disabled: true

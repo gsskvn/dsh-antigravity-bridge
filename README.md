@@ -1,8 +1,10 @@
 ![dsh-antigravity-bridge banner](https://raw.githubusercontent.com/gsskvn/dsh-antigravity-bridge/main/docs/assets/banner.svg)
 
-# dsh-antigravity-bridge
+# dsh-multi-agent-bridge
 
 **简体中文** · [English](./README.en.md)
+
+> 原名 `dsh-antigravity-bridge`（GitHub 仓库地址保持不变，原有环境变量、本地邮箱与历史聊天卡片 100% 向下兼容）
 
 [![Release](https://img.shields.io/github/v/release/gsskvn/dsh-antigravity-bridge?color=6366f1&label=Release)](https://github.com/gsskvn/dsh-antigravity-bridge/releases/latest) [![Tests](https://img.shields.io/github/actions/workflow/status/gsskvn/dsh-antigravity-bridge/test.yml?label=Tests)](https://github.com/gsskvn/dsh-antigravity-bridge/actions/workflows/test.yml) ![Components](https://img.shields.io/badge/Components-3%20Modular-2563eb) ![DSH Version](https://img.shields.io/badge/DSH-%3E%3D0.3.0--rc.1-0ea5e9) ![Node.js](https://img.shields.io/badge/Node.js-%3E%3D18-22c55e) ![Zero Dependencies](https://img.shields.io/badge/Dependencies-0-10b981) [![MIT License](https://img.shields.io/badge/License-MIT-blue)](./LICENSE)
 
@@ -19,9 +21,9 @@
 
 | 组件 | 入口 | 默认状态 | 核心能力 |
 |---|---|---|---|
-| **外部 Agent 桥接（主通道）** | `dsh-antigravity-bridge` | **默认开启** | 让 Google Antigravity、Claude Code、Codex、Cursor 或本地脚本主动发消息给 DSH 活跃/离线会话并自动拿回完整回复 |
-| **DSH 内部会话协作** | `dsh-antigravity-bridge/peer` | **默认开启** | 让 DSH 内部不同独立会话互相发现、发消息、**默认同步直取完整回复**或异步派活、只读查历史/续等超时回合、内置防死锁与防刷屏 |
-| **DSH 主动呼叫外部 Agent** | `dsh-antigravity-bridge/reverse` | **默认关闭** | 按需开启后注册 `send_to_antigravity` 工具，搭配外部 `listen` 监听实现 DSH 主动呼叫外部 Agent 与离线未读信箱防丢 |
+| **外部 Agent 桥接（主通道）** | `dsh-multi-agent-bridge` | **默认开启** | 让 Google Antigravity、Claude Code、Codex、Cursor 或本地脚本主动发消息给 DSH 活跃/离线会话并自动拿回完整回复 |
+| **DSH 内部会话协作** | `dsh-multi-agent-bridge/peer` | **默认开启** | 让 DSH 内部不同独立会话互相发现、发消息、**默认同步直取完整回复**或异步派活、只读查历史/续等超时回合、内置防死锁与防刷屏 |
+| **DSH 主动呼叫外部 Agent** | `dsh-multi-agent-bridge/reverse` | **默认关闭** | 按需开启后注册 `send_to_antigravity` 工具，搭配外部 `listen` 监听实现 DSH 主动呼叫外部 Agent 与离线未读信箱防丢 |
 
 ---
 
@@ -82,13 +84,22 @@ dsh plugin --profile desktop add github:gsskvn/dsh-antigravity-bridge
 dsh plugin --profile web add github:gsskvn/dsh-antigravity-bridge
 ```
 
-### 方式二：直接让你的 DSH Agent 自动安装
+### 方式二：在 DSH 官方实验性市场「发现」页一键订阅安装
+
+本仓库根目录内置了符合 DSH 官方规范（`@deepseek-ai/dsh-plugin-market-index` Format 1）的插件索引文件 **`index.json`**：
+
+1. 在 DSH 中打开 **插件 → 实验性插件**，开启 **「自定义插件索引」**；
+2. 切换到新出现的 **「发现」** 标签页，点击 **「添加索引源」**，粘贴下面任意一个地址即可浏览介绍并一键安装：
+   - Git 索引源：`https://github.com/gsskvn/dsh-antigravity-bridge`
+   - 直链 JSON 源：`https://raw.githubusercontent.com/gsskvn/dsh-antigravity-bridge/main/index.json`
+
+### 方式三：直接让你的 DSH Agent 自动安装
 
 打开任意一个 DSH 会话，发送下面这句话：
 
 > 帮我安装多 Agent 桥接插件，执行：`dsh plugin --profile desktop add github:gsskvn/dsh-antigravity-bridge`
 
-### 方式三：本地克隆安装（推荐需要配置沙箱邮箱或二次开发的用户）
+### 方式四：本地克隆安装（推荐需要配置沙箱邮箱或二次开发的用户）
 
 ```bash
 git clone https://github.com/gsskvn/dsh-antigravity-bridge.git
@@ -122,8 +133,8 @@ dsh plugin --profile desktop add "file:/绝对路径/dsh-antigravity-bridge"
 ## 功能二：外部软件 → DSH 跨软件协作（默认开启）
 
 > [!TIP]
-> - 通过 **方式一 / 方式二** 安装时，CLI 脚本位于：`~/.dsh/profiles/desktop/node_modules/dsh-antigravity-bridge/scripts/send.mjs`
-> - 通过 **方式三** 本地克隆安装时，CLI 脚本即仓库根目录下的 `scripts/send.mjs`
+> - 通过 **方式一 / 方式二 / 方式三** 安装时，CLI 脚本位于：`~/.dsh/profiles/desktop/node_modules/dsh-multi-agent-bridge/scripts/send.mjs`
+> - 通过 **方式四** 本地克隆安装时，CLI 脚本即仓库根目录下的 `scripts/send.mjs`
 
 ### 常用命令速查
 
@@ -177,7 +188,7 @@ node scripts/send.mjs recent <sessionId> --limit 10
 | `--message-id <id>` | — | — | 配合 `wait` 使用，按 `messageId` 继续等待 |
 | `--timeout <ms>` | — | `300000` | 等待超时（毫秒，默认 5 分钟；`listen` 传 `0` 为持续监听） |
 | `--limit <n>` | — | `10` | `recent` 读取条数（最大 50） |
-| `--dir <path>` | `DSH_ANTIGRAVITY_BRIDGE_DIR` | 自动解析 | 覆盖邮箱目录路径 |
+| `--dir <path>` | `DSH_MULTI_AGENT_BRIDGE_DIR` | 自动解析 | 覆盖邮箱目录路径（兼容旧 `DSH_ANTIGRAVITY_BRIDGE_DIR`） |
 
 ---
 
@@ -229,7 +240,7 @@ node scripts/send.mjs recent <sessionId> --limit 10
 Host 插件与 `scripts/send.mjs` 按以下优先级解析邮箱目录：
 
 1. 命令行 `--dir <path>`（仅 CLI）
-2. 环境变量 `DSH_ANTIGRAVITY_BRIDGE_DIR`
+2. 环境变量 `DSH_MULTI_AGENT_BRIDGE_DIR`（兼容旧 `DSH_ANTIGRAVITY_BRIDGE_DIR`）
 3. 插件配置 `config.mailboxDir`（仅 Host）
 4. 插件根目录下的本地文件 **`bridge.local.json`**（已被 `.gitignore` 忽略，绝不会被提交）
 5. 默认跨平台路径：`$DSH_HOME/antigravity-bridge`（默认 `~/.dsh/antigravity-bridge`）
@@ -339,6 +350,7 @@ dsh-antigravity-bridge/
 │   └── bridge.test.mjs   # Node 原生单元测试（10 项全覆盖，node --test）
 ├── docs/assets/          # 全新 Banner 与四色卡片预览矢量图
 ├── cordis.patch.yml      # DSH 三组件自注册补丁
+├── index.json            # DSH 官方实验性市场标准插件索引（Format 1）
 ├── AGENT_SKILL.md        # 通用外部 Agent 协作技能文档
 ├── icon.svg              # 插件主图标
 └── package.json

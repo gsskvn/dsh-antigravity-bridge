@@ -1,10 +1,10 @@
-# Skill: Multi-Agent Collaboration with DeepSeek Harness (DSH) via `dsh-antigravity-bridge`
+# Skill: Multi-Agent Collaboration with DeepSeek Harness (DSH) via `dsh-multi-agent-bridge`
 
 Use this guide whenever the user asks you to contact, query, collaborate with, or hand off work to an agent running inside their local **DeepSeek Harness (DSH)** desktop/web application—or when orchestrating multi-agent workflows across external agents and DSH internal sessions.
 
 ## Prerequisites
-- The `dsh-antigravity-bridge` (`v2.1.0+`) plugin is installed in the user's DSH `desktop` (or `web`) profile and DSH is running.
-- Locate `scripts/send.mjs` inside this repository (or `~/.dsh/profiles/desktop/node_modules/dsh-antigravity-bridge/scripts/send.mjs`).
+- The `dsh-multi-agent-bridge` (`v2.2.0+`, formerly `dsh-antigravity-bridge`) plugin is installed in the user's DSH `desktop` (or `web`) profile and DSH is running.
+- Locate `scripts/send.mjs` inside this repository (or `~/.dsh/profiles/desktop/node_modules/dsh-multi-agent-bridge/scripts/send.mjs`).
 
 ## External Agent → DSH Workflow (Main Channel · Enabled by Default)
 

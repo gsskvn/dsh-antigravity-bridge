@@ -1,8 +1,10 @@
 ![dsh-antigravity-bridge banner](https://raw.githubusercontent.com/gsskvn/dsh-antigravity-bridge/main/docs/assets/banner.svg)
 
-# dsh-antigravity-bridge
+# dsh-multi-agent-bridge
 
 [简体中文](./README.md) · **English**
+
+> Formerly `dsh-antigravity-bridge` (GitHub repo URL, legacy env vars, local mailbox, and historical chat cards remain 100% backward-compatible).
 
 [![Release](https://img.shields.io/github/v/release/gsskvn/dsh-antigravity-bridge?color=6366f1&label=Release)](https://github.com/gsskvn/dsh-antigravity-bridge/releases/latest) [![Tests](https://img.shields.io/github/actions/workflow/status/gsskvn/dsh-antigravity-bridge/test.yml?label=Tests)](https://github.com/gsskvn/dsh-antigravity-bridge/actions/workflows/test.yml) ![Components](https://img.shields.io/badge/Components-3%20Modular-2563eb) ![DSH Version](https://img.shields.io/badge/DSH-%3E%3D0.3.0--rc.1-0ea5e9) ![Node.js](https://img.shields.io/badge/Node.js-%3E%3D18-22c55e) ![Zero Dependencies](https://img.shields.io/badge/Dependencies-0-10b981) [![MIT License](https://img.shields.io/badge/License-MIT-blue)](./LICENSE)
 
@@ -17,9 +19,9 @@ Inside DSH Plugin Manager → **Included Components**, each capability ships as 
 
 | Component | Entrypoint | Default | What It Does |
 |---|---|---|---|
-| **External Agent Bridge (Main)** | `dsh-antigravity-bridge` | **ON** | Lets Antigravity, Claude Code, Codex, Cursor, or local scripts message live/offline DSH sessions and receive full replies |
-| **DSH Internal Peer Chat** | `dsh-antigravity-bridge/peer` | **ON** | Lets independent DSH sessions discover each other, chat with **synchronous full-reply capture** or async handoff, auto-resume offline peers, prevent deadlocks, and inspect recent history |
-| **DSH Proactive Callout** | `dsh-antigravity-bridge/reverse` | **OFF** | Opt-in component registering `send_to_antigravity` so DSH sessions can proactively call out to an actively listening external agent (or queue to offline inbox) |
+| **External Agent Bridge (Main)** | `dsh-multi-agent-bridge` | **ON** | Lets Antigravity, Claude Code, Codex, Cursor, or local scripts message live/offline DSH sessions and receive full replies |
+| **DSH Internal Peer Chat** | `dsh-multi-agent-bridge/peer` | **ON** | Lets independent DSH sessions discover each other, chat with **synchronous full-reply capture** or async handoff, auto-resume offline peers, prevent deadlocks, and inspect recent history |
+| **DSH Proactive Callout** | `dsh-multi-agent-bridge/reverse` | **OFF** | Opt-in component registering `send_to_antigravity` so DSH sessions can proactively call out to an actively listening external agent (or queue to offline inbox) |
 
 ---
 
@@ -52,6 +54,8 @@ Additional UI refinements:
 
 ## Quick Install
 
+### Option 1: Install via CLI from GitHub
+
 ```bash
 # Desktop profile
 dsh plugin --profile desktop add github:gsskvn/dsh-antigravity-bridge
@@ -60,7 +64,15 @@ dsh plugin --profile desktop add github:gsskvn/dsh-antigravity-bridge
 dsh plugin --profile web add github:gsskvn/dsh-antigravity-bridge
 ```
 
-Or clone locally (recommended when configuring a sandbox-accessible mailbox inside your workspace):
+### Option 2: Subscribe in DSH Official Experimental Market (Discover Tab)
+
+This repository includes a spec-validated DSH format-1 plugin index (`index.json`) at its root:
+1. In DSH, open **Plugins → Experimental Plugins** and enable **Custom plugin indexes**.
+2. Open the **Discover** tab → **Add index source**, and paste either:
+   - Git index URL: `https://github.com/gsskvn/dsh-antigravity-bridge`
+   - Direct JSON URL: `https://raw.githubusercontent.com/gsskvn/dsh-antigravity-bridge/main/index.json`
+
+### Option 3: Local Clone (Sandbox Workspace)
 
 ```bash
 git clone https://github.com/gsskvn/dsh-antigravity-bridge.git
@@ -138,7 +150,7 @@ See [AGENT_SKILL.md](./AGENT_SKILL.md) for a drop-in prompt guide for Antigravit
 Both Host and CLI resolve the mailbox path in this order:
 
 1. `--dir <path>` CLI flag
-2. `DSH_ANTIGRAVITY_BRIDGE_DIR` environment variable
+2. `DSH_MULTI_AGENT_BRIDGE_DIR` (or legacy `DSH_ANTIGRAVITY_BRIDGE_DIR`) environment variable
 3. `config.mailboxDir` in DSH plugin config (Host only)
 4. Untracked `bridge.local.json` in the plugin root (gitignored)
 5. Default: `$DSH_HOME/antigravity-bridge` (`~/.dsh/antigravity-bridge`)

@@ -1,7 +1,7 @@
 {
-  "name": "dsh-antigravity-bridge",
-  "version": "2.1.0",
-  "description": "Zero-dependency local multi-agent bridge plugin for DeepSeek Harness (DSH): cross-app agent relay (Antigravity, Claude Code, Codex, Cursor), built-in DSH peer-to-peer session chat, and opt-in proactive callout.",
+  "name": "dsh-multi-agent-bridge",
+  "version": "2.2.0",
+  "description": "Zero-dependency 3-in-1 multi-agent bridge for DeepSeek Harness (DSH): cross-app relay (Antigravity, Claude Code, Codex, Cursor), built-in DSH internal peer chat, opt-in proactive callout & brand-colored auto-expanding cards.",
   "keywords": [
     "deepseek",
     "deepseek-harness",
@@ -52,6 +52,9 @@
   },
   "scripts": {
     "test": "node --test"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "files": [
     "lib",

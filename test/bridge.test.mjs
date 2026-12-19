@@ -186,7 +186,7 @@ test('bridge handles ping, list_sessions, send_message (online & offline), and r
 
     // Verify authentic relay source & protocol header
     const userEv = eventsBySession.get('session-1').find((e) => e.type === 'user/message')
-    assert.equal(userEv.data.source.kind, 'dsh-antigravity-bridge')
+    assert.equal(userEv.data.source.kind, 'dsh-multi-agent-bridge')
     assert.equal(userEv.data.source.form, 'relay')
     assert.match(userEv.data.content[0].text, /^<antigravity-bridge>/)
 
@@ -1398,7 +1398,7 @@ test('peer component supports list, sync request-reply, async handoff, deadlock 
     assert.match(peerCard.content[0].text, /Please report status/)
     assert.match(peerCard.content[0].text, /Reply from session-offline/)
     const offlineUserEv = eventsBySession.get('session-offline').find((e) => e.type === 'user/message')
-    assert.equal(offlineUserEv.data.source.kind, 'dsh-antigravity-bridge-peer')
+    assert.equal(offlineUserEv.data.source.kind, 'dsh-multi-agent-bridge-peer')
     assert.match(offlineUserEv.data.content[0].text, /^<dsh-peer-bridge>/)
 
     // 3. Reject self-send, archived, reserved tags, and subagent caller

@@ -1,6 +1,15 @@
 # Changelog
 
-All notable changes to `dsh-antigravity-bridge` are documented in this file.
+All notable changes to `dsh-multi-agent-bridge` (formerly `dsh-antigravity-bridge`) are documented in this file.
+
+## [2.2.0] - 2026-12-20
+
+### Changed
+- **Renamed npm package to `dsh-multi-agent-bridge`** to accurately reflect its expanded 3-in-1 role covering external cross-app collaboration (Antigravity, Claude Code, Codex, Cursor) and built-in DSH internal peer-to-peer chat, and to prepare a clean unscoped npm package name (`publishConfig.access = "public"`).
+- Retained 100% backward compatibility with legacy environment variables (`DSH_ANTIGRAVITY_BRIDGE_*` alongside `DSH_MULTI_AGENT_BRIDGE_*`), existing Cordis toggle IDs, `bridge.local.json`, and `<antigravity-bridge>` / `<dsh-peer-bridge>` historical chat cards.
+
+### Added
+- **Official DSH Experimental Plugin Market Index (`index.json`)**: Added a format-1 plugin market index at the repository root validated directly against `@deepseek-ai/dsh-plugin-market-index`, allowing DSH 0.3+ users to subscribe directly in the **Discover** tab via `https://github.com/gsskvn/dsh-antigravity-bridge` or the raw `index.json` URL.
 
 ## [2.1.0] - 2026-12-20
 

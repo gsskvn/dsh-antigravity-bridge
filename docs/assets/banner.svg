@@ -71,7 +71,7 @@
   <rect x="408" y="78" width="144" height="22" rx="11" fill="#6366F1" fill-opacity="0.22" stroke="#818CF8" stroke-opacity="0.45"/>
   <text x="480" y="93" text-anchor="middle" fill="#C7D2FE" font-family="Segoe UI, system-ui, sans-serif" font-size="11" font-weight="700">3-IN-1 MULTI-AGENT HUB</text>
 
-  <text x="480" y="128" text-anchor="middle" fill="#FFFFFF" font-family="Segoe UI, system-ui, sans-serif" font-size="22.5" font-weight="800">dsh-antigravity-bridge</text>
+  <text x="480" y="128" text-anchor="middle" fill="#FFFFFF" font-family="Segoe UI, system-ui, sans-serif" font-size="22" font-weight="800">dsh-multi-agent-bridge</text>
   <text x="480" y="154" text-anchor="middle" fill="#CBD5E1" font-family="Segoe UI, system-ui, sans-serif" font-size="13">Cross-App Bridge  ·  DSH Peer Chat  ·  Two-Way</text>
   <text x="480" y="177" text-anchor="middle" fill="#94A3B8" font-family="Segoe UI, system-ui, sans-serif" font-size="12">Zero Dependencies · Zero Open Ports · 3 Toggleable Components</text>
   <text x="480" y="199" text-anchor="middle" fill="#64748B" font-family="Consolas, monospace" font-size="11">Antigravity · Claude Code · Codex · Cursor · DeepSeek Harness</text>
