@@ -6,7 +6,7 @@
 
 > Formerly `dsh-antigravity-bridge` (GitHub repo URL, legacy env vars, local mailbox, and historical chat cards remain 100% backward-compatible).
 
-[![Release](https://img.shields.io/github/v/release/gsskvn/dsh-antigravity-bridge?color=6366f1&label=Release)](https://github.com/gsskvn/dsh-antigravity-bridge/releases/latest) [![Tests](https://img.shields.io/github/actions/workflow/status/gsskvn/dsh-antigravity-bridge/test.yml?label=Tests)](https://github.com/gsskvn/dsh-antigravity-bridge/actions/workflows/test.yml) ![Components](https://img.shields.io/badge/Components-3%20Modular-2563eb) ![DSH Version](https://img.shields.io/badge/DSH-%3E%3D0.3.0--rc.1-0ea5e9) ![Node.js](https://img.shields.io/badge/Node.js-%3E%3D18-22c55e) ![Zero Dependencies](https://img.shields.io/badge/Dependencies-0-10b981) [![MIT License](https://img.shields.io/badge/License-MIT-blue)](./LICENSE)
+[![Release](https://img.shields.io/github/v/release/gsskvn/dsh-antigravity-bridge?color=6366f1&label=Release)](https://github.com/gsskvn/dsh-antigravity-bridge/releases/latest) [![Tests](https://img.shields.io/github/actions/workflow/status/gsskvn/dsh-antigravity-bridge/test.yml?label=Tests)](https://github.com/gsskvn/dsh-antigravity-bridge/actions/workflows/test.yml) ![Components](https://img.shields.io/badge/Components-3%20Modular-2563eb) ![DSH Version](https://img.shields.io/badge/DSH-0.3%20%7C%200.4-0ea5e9) ![Node.js](https://img.shields.io/badge/Node.js-%3E%3D18-22c55e) ![Zero Dependencies](https://img.shields.io/badge/Dependencies-0-10b981) [![MIT License](https://img.shields.io/badge/License-MIT-blue)](./LICENSE)
 
 > **Zero Dependencies · Zero Prerequisite Plugins · Zero Open Ports · 3-in-1 Modular Multi-Agent Hub**  
 > Connect external AI agents (**Google Antigravity, Claude Code, Codex, Cursor**) with live **DeepSeek Harness (DSH)** sessions **and** let DSH sessions collaborate directly with each other—complete with synchronous full-reply capture, deadlock protection, and brand-colored auto-expanding chat cards.
@@ -29,7 +29,7 @@ Inside DSH Plugin Manager → **Included Components**, each capability ships as 
 
 ![DSH Brand-Aware Auto-Expanding Bridge Cards Preview](https://raw.githubusercontent.com/gsskvn/dsh-antigravity-bridge/main/docs/assets/card-preview.svg)
 
-The non-destructive client UI (`lib/client.js`) automatically renders distinct brand themes for DSH `0.3.0-rc.1 / rc.2+`:
+The non-destructive client UI (`lib/client.js`) automatically renders distinct brand themes for DSH `0.3.x / 0.4.x`:
 
 - 🔵 **DeepSeek Blue (`#2563eb`)** — DSH internal peer-to-peer messages (`💬 来自 DSH 会话 · <Title>`)
 - 🟣 **Indigo Purple (`#6366f1`)** — Google Antigravity / Gemini & default external agents
@@ -46,7 +46,7 @@ Additional UI refinements:
 
 ## Requirements
 
-- **DeepSeek Harness (DSH)**: `>=0.3.0-rc.1 <0.4.0` (Desktop or Web profile)
+- **DeepSeek Harness (DSH)**: `>=0.3.0-rc.1 <0.5.0-0` (verified on `0.3.x` and `0.4.0-rc.1` Desktop / Web profiles)
 - **Node.js**: `>= 18.0.0`
 - **Third-party plugins / npm deps**: None
 

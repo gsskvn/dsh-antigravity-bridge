@@ -2,6 +2,14 @@
 
 All notable changes to `dsh-multi-agent-bridge` (formerly `dsh-antigravity-bridge`) are documented in this file.
 
+## [2.2.1] - 2026-12-27
+
+### Changed
+- **Full DeepSeek Harness `0.4.0` compatibility**:
+  - Updated `engines.dsh` in `package.json` and `index.json` to `>=0.3.0-rc.1 <0.5.0-0` so the plugin passes DSH's strict SemVer compatibility gate across `0.3.x`, `0.4.0-rc.x`, and `0.4.x` stable releases without requiring manual exemptions.
+  - Audited against live DSH `0.4.0-rc.1` (`@deepseek-ai/cordis 4.3.0`, `@deepseek-ai/dsh-tools 0.4.0-rc.1`, `TurnTriggerNodeView`, `dsh-client-modules` Main Realm loader, and `@deepseek-ai/dsh-plugin-market-index 0.4.0-rc.1`) — all 3 modular components (`index`, `peer`, `reverse`) and 4-color auto-expanding client cards verified working cleanly.
+  - Updated README badges, banners, `index.json`, and added manifest engine/export validation tests.
+
 ## [2.2.0] - 2026-12-20
 
 ### Changed

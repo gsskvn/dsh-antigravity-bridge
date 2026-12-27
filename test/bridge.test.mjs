@@ -1471,3 +1471,14 @@ test('peer component supports list, sync request-reply, async handoff, deadlock 
     assert.equal(registeredTools.size, 0, 'dispose should unregister all peer tools')
   }
 })
+
+test('package.json engines.dsh, version sync, and subpath exports support DSH 0.3.x and 0.4.x cleanly', async () => {
+  const pkg = JSON.parse(fs.readFileSync(path.resolve('package.json'), 'utf8'))
+  const { PLUGIN_VERSION } = await import('../lib/shared.js')
+  assert.equal(pkg.version, PLUGIN_VERSION, 'package.json version must match PLUGIN_VERSION')
+  assert.equal(pkg.engines?.dsh, '>=0.3.0-rc.1 <0.5.0-0')
+  assert.equal(pkg.peerDependencies?.['@deepseek-ai/cordis'], '^4.2.0')
+  for (const key of ['.', './peer', './peer/icon', './reverse', './reverse/icon', './client', './icon']) {
+    assert.ok(Object.hasOwn(pkg.exports, key), 'missing export: ' + key)
+  }
+})

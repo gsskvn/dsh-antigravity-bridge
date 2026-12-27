@@ -6,7 +6,7 @@
 
 > 原名 `dsh-antigravity-bridge`（GitHub 仓库地址保持不变，原有环境变量、本地邮箱与历史聊天卡片 100% 向下兼容）
 
-[![Release](https://img.shields.io/github/v/release/gsskvn/dsh-antigravity-bridge?color=6366f1&label=Release)](https://github.com/gsskvn/dsh-antigravity-bridge/releases/latest) [![Tests](https://img.shields.io/github/actions/workflow/status/gsskvn/dsh-antigravity-bridge/test.yml?label=Tests)](https://github.com/gsskvn/dsh-antigravity-bridge/actions/workflows/test.yml) ![Components](https://img.shields.io/badge/Components-3%20Modular-2563eb) ![DSH Version](https://img.shields.io/badge/DSH-%3E%3D0.3.0--rc.1-0ea5e9) ![Node.js](https://img.shields.io/badge/Node.js-%3E%3D18-22c55e) ![Zero Dependencies](https://img.shields.io/badge/Dependencies-0-10b981) [![MIT License](https://img.shields.io/badge/License-MIT-blue)](./LICENSE)
+[![Release](https://img.shields.io/github/v/release/gsskvn/dsh-antigravity-bridge?color=6366f1&label=Release)](https://github.com/gsskvn/dsh-antigravity-bridge/releases/latest) [![Tests](https://img.shields.io/github/actions/workflow/status/gsskvn/dsh-antigravity-bridge/test.yml?label=Tests)](https://github.com/gsskvn/dsh-antigravity-bridge/actions/workflows/test.yml) ![Components](https://img.shields.io/badge/Components-3%20Modular-2563eb) ![DSH Version](https://img.shields.io/badge/DSH-0.3%20%7C%200.4-0ea5e9) ![Node.js](https://img.shields.io/badge/Node.js-%3E%3D18-22c55e) ![Zero Dependencies](https://img.shields.io/badge/Dependencies-0-10b981) [![MIT License](https://img.shields.io/badge/License-MIT-blue)](./LICENSE)
 
 > **零外部依赖 · 零前置插件 · 不开放本地端口 · 三合一独立可开关多 Agent 通信中枢**  
 > 一个插件同时打通 **跨软件 Agent 协作**（Google Antigravity / Claude Code / Codex / Cursor ↔ DSH）与 **DSH 内部会话互相聊天**（同步直取完整回复 + 异步派活 + 防死锁保护），并自带 **四色阵营专属自动展开聊天卡片**。
@@ -31,7 +31,7 @@
 
 ![DSH Brand-Aware Auto-Expanding Bridge Cards Preview](https://raw.githubusercontent.com/gsskvn/dsh-antigravity-bridge/main/docs/assets/card-preview.svg)
 
-前端 UI 插件（`lib/client.js`）专为 DSH `0.3.0-rc.1 / rc.2+` 深度打磨，绝不破坏 React 托管节点，自带四项开箱即用的体验升级：
+前端 UI 插件（`lib/client.js`）专为 DSH `0.3.x / 0.4.x` 深度打磨，绝不破坏 React 托管节点，自带四项开箱即用的体验升级：
 
 - **按阵营自动分色**：一眼分辨是谁发来的消息，自动适配浅色与深色主题：
   - 🔵 **DeepSeek 蓝 (`#2563eb`)** —— DSH 内部同伴会话来信（`💬 来自 DSH 会话 · <标题>`）
@@ -62,7 +62,7 @@
 
 | 组件 | 要求 |
 |---|---|
-| **DeepSeek Harness (DSH)** | `>=0.3.0-rc.1 <0.4.0`（Desktop 或 Web profile；纯 `headless`/`sdk` profile 不含 `sessionController`） |
+| **DeepSeek Harness (DSH)** | `>=0.3.0-rc.1 <0.5.0-0`（已实机验证 `0.3.x` 与 `0.4.0-rc.1` Desktop / Web profile；纯 `headless`/`sdk` profile 不含 `sessionController`） |
 | **Node.js** | `>= 18.0.0`（DSH 0.3 运行环境默认满足） |
 | **前置第三方插件** | **无** |
 
