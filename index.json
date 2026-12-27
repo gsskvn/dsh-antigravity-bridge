@@ -76,6 +76,18 @@
       },
       "versions": [
         {
+          "version": "2.2.1",
+          "publishTimestamp": 1798375545,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/gsskvn/dsh-antigravity-bridge.git",
+            "commit": "de6f800598a80f5aded4e321c0fba83c625cf99d"
+          },
+          "engines": {
+            "dsh": ">=0.3.0-rc.1 <0.5.0-0"
+          }
+        },
+        {
           "version": "2.2.0",
           "publishTimestamp": 1797697669,
           "source": {
